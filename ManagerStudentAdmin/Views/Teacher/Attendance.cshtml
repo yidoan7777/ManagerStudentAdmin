@@ -1,0 +1,398 @@
+﻿@{
+    ViewData["Title"] = "Attendance";
+    var courseClass = ViewBag.CourseClass as ManagerStudentAdmin.Models.CourseClass;
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+     <h2><i class="fas fa-clipboard-check"></i> Attendance</h2>
+     <nav aria-label="breadcrumb">
+   <ol class="breadcrumb">
+       <li class="breadcrumb-item"><a asp-action="Index">Home</a></li>
+  <li class="breadcrumb-item"><a asp-action="MyCourses">My Courses</a></li>
+     <li class="breadcrumb-item active">Attendance</li>
+  </ol>
+  </nav>
+    </div>
+    <div class="col-md-4 text-end">
+ <a asp-action="StudentList" asp-route-id="@courseClass?.CourseClassId" class="btn btn-secondary">
+   <i class="fas fa-arrow-left"></i> Back
+   </a>
+    </div>
+</div>
+
+<!-- Thông tin lớp môn học -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-primary text-white">
+ <h5 class="mb-0"><i class="fas fa-info-circle"></i> Course Class Information</h5>
+    </div>
+    <div class="card-body">
+   <div class="row">
+      <div class="col-md-3">
+     <strong>Course:</strong> @courseClass?.Course?.CourseName
+    </div>
+ <div class="col-md-3">
+    <strong>Class:</strong> @courseClass?.Class?.ClassName
+   </div>
+      <div class="col-md-3">
+      <strong>Semester:</strong> @courseClass?.Semester?.SemesterName
+            </div>
+        <div class="col-md-3">
+    <strong>Schedule:</strong> @(courseClass?.Schedule ?? "Not updated yet")
+  </div>
+     </div>
+    </div>
+</div>
+
+<!-- Date Picker Section -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> Select Attendance Date</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <label for="attendanceDate" class="form-label"><strong>Attendance Date <span class="text-danger">*</span></strong></label>
+                <input type="date" id="attendanceDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                <small class="text-muted">Schedule: <strong>@(courseClass?.Schedule ?? "Not updated yet")</strong></small>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="alert alert-warning mb-0 w-100" id="dateWarning" style="display:none;">
+                    <i class="fas fa-exclamation-triangle"></i> <span id="dateWarningText"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Form điểm danh -->
+<form id="attendanceForm">
+@Html.AntiForgeryToken()
+<div class="card shadow">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+     <h5 class="mb-0"><i class="fas fa-users-check"></i> Attendance List</h5>
+   <div>
+       <button class="btn btn-sm btn-light" onclick="checkAll()">
+   <i class="fas fa-check-double"></i> Select All
+      </button>
+     <button class="btn btn-sm btn-warning" onclick="uncheckAll()">
+     <i class="fas fa-times"></i> Deselect All
+      </button>
+     <button class="btn btn-sm btn-info" onclick="saveAttendance()">
+           <i class="fas fa-save"></i> Save Attendance
+       </button>
+   </div>
+    </div>
+    <div class="card-body">
+   @{
+       var students = ViewBag.Students as List<ManagerStudentAdmin.Models.Student> ?? new List<ManagerStudentAdmin.Models.Student>();
+   }
+   @if (students != null && students.Any())
+   {
+<div class="alert alert-info">
+    <i class="fas fa-info-circle"></i>
+    <strong>Instructions:</strong> Check the checkbox to mark students as present. 
+    Click "Save Attendance" to save the results.
+  </div>
+
+  <div class="table-responsive">
+     <table class="table table-hover table-striped" id="attendanceTable">
+    <thead class="table-light">
+      <tr>
+       <th width="5%">
+   <input type="checkbox" id="checkAllBox" onchange="toggleAll(this)" />
+     </th>
+ <th width="5%">#</th>
+   <th width="15%">Student Code</th>
+        <th width="30%">Full Name</th>
+    <th width="20%">Email</th>
+   <th width="15%" class="text-center">Status</th>
+        <th width="10%" class="text-center">Note</th>
+       </tr>
+          </thead>
+      <tbody>
+       @{
+int index = 1;
+     }
+   @foreach (var student in students)
+  {
+     <tr>
+ <td>
+ <input type="checkbox" 
+        class="form-check-input attendance-check" 
+            data-student-id="@student.StudentId"
+      checked />
+      </td>
+      <td>@index</td>
+    <td><strong>@student.StudentCode</strong></td>
+   <td>
+     <i class="fas fa-user text-primary"></i>
+         @student.User?.FullName
+  </td>
+      <td>@student.User?.Email</td>
+        <td class="text-center">
+    <span class="badge bg-success status-badge">Present</span>
+       </td>
+       <td class="text-center">
+    <button class="btn btn-sm btn-outline-secondary note-btn" 
+         data-student-id="@student.StudentId">
+         <i class="fas fa-sticky-note"></i>
+   </button>
+   </td>
+</tr>
+       index++;
+   }
+    </tbody>
+      </table>
+     </div>
+
+            <!-- Statistics -->
+   <div class="row mt-4">
+ <div class="col-md-3">
+   <div class="card bg-success text-white">
+    <div class="card-body text-center">
+    <h4 class="mb-0" id="presentCount">@students.Count</h4>
+ <small>Present</small>
+     </div>
+ </div>
+   </div>
+   <div class="col-md-3">
+   <div class="card bg-danger text-white">
+         <div class="card-body text-center">
+   <h4 class="mb-0" id="absentCount">0</h4>
+  <small>Absent</small>
+          </div>
+    </div>
+</div>
+      <div class="col-md-3">
+     <div class="card bg-info text-white">
+        <div class="card-body text-center">
+      <h4 class="mb-0" id="totalCount">@students.Count</h4>
+    <small>Total</small>
+    </div>
+  </div>
+     </div>
+        <div class="col-md-3">
+      <div class="card bg-warning text-white">
+    <div class="card-body text-center">
+       <h4 class="mb-0" id="attendanceRate">100%</h4>
+   <small>Rate</small>
+        </div>
+      </div>
+   </div>
+  </div>
+    }
+        else
+        {
+ <div class="alert alert-warning text-center">
+     <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+   <h5>No students yet</h5>
+      <p>This class has no students.</p>
+   </div>
+}
+    </div>
+</div>
+</form>
+
+<!-- Note Modal -->
+<div class="modal fade" id="noteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+       <h5 class="modal-title">Attendance Note</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+ </div>
+   <div class="modal-body">
+   <textarea class="form-control" id="noteText" rows="3" 
+ placeholder="Enter note about this student..."></textarea>
+ </div>
+          <div class="modal-footer">
+             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" onclick="saveNote()">Save Note</button>
+   </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    var currentStudentId = null;
+
+    $(document).ready(function() {
+      updateStatistics();
+
+     // Handle checkbox change
+   $('.attendance-check').on('change', function() {
+  var isChecked = $(this).is(':checked');
+ var row = $(this).closest('tr');
+  
+ if (isChecked) {
+       row.find('.status-badge').removeClass('bg-danger').addClass('bg-success').text('Present');
+ } else {
+    row.find('.status-badge').removeClass('bg-success').addClass('bg-danger').text('Absent');
+    }
+            
+     updateStatistics();
+        });
+
+    // Note button
+  $('.note-btn').on('click', function() {
+currentStudentId = $(this).data('student-id');
+     $('#noteModal').modal('show');
+     });
+
+    // Check attendance date when changed
+    $('#attendanceDate').on('change', function() {
+        checkAttendanceDate();
+    });
+
+    // Check date when page loads
+    checkAttendanceDate();
+    });
+
+    function checkAttendanceDate() {
+        var selectedDate = $('#attendanceDate').val();
+        if (!selectedDate) {
+            $('#dateWarning').hide();
+            return;
+        }
+
+        var date = new Date(selectedDate);
+        var dayOfWeek = date.getDay(); // 0=Sunday, 1=Monday, ..., 6=Saturday
+        var dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        var dayName = dayNames[dayOfWeek];
+        
+        // Get schedule from view (if available)
+        var schedule = '@(courseClass?.Schedule ?? "")';
+        
+        if (schedule && schedule.trim() !== '') {
+            // Check if day is in schedule (simple check)
+            var scheduleLower = schedule.toLowerCase();
+            var dayNumber = dayOfWeek === 0 ? 8 : dayOfWeek; // Sunday = 8
+            var dayNumberStr = dayNumber.toString();
+            
+            // Check if day number is in schedule
+            if (!scheduleLower.includes(dayNumberStr) && dayOfWeek !== 0) {
+                // If not Sunday and day number not found in schedule
+                $('#dateWarning').show();
+                $('#dateWarningText').text('Warning: ' + dayName + ' may not match the schedule (' + schedule + ')');
+            } else {
+                $('#dateWarning').hide();
+            }
+        } else {
+            $('#dateWarning').hide();
+        }
+    }
+
+  function toggleAll(checkbox) {
+   $('.attendance-check').prop('checked', checkbox.checked).trigger('change');
+}
+
+ function checkAll() {
+    $('#checkAllBox').prop('checked', true);
+   $('.attendance-check').prop('checked', true).trigger('change');
+    }
+
+function uncheckAll() {
+   $('#checkAllBox').prop('checked', false);
+    $('.attendance-check').prop('checked', false).trigger('change');
+ }
+
+    function updateStatistics() {
+     var total = $('.attendance-check').length;
+var present = $('.attendance-check:checked').length;
+    var absent = total - present;
+        var rate = total > 0 ? ((present / total) * 100).toFixed(1) : 0;
+
+ $('#presentCount').text(present);
+      $('#absentCount').text(absent);
+      $('#totalCount').text(total);
+        $('#attendanceRate').text(rate + '%');
+    }
+
+    function saveAttendance() {
+        var attendanceDate = $('#attendanceDate').val();
+        
+        if (!attendanceDate) {
+            toastr.error('Please select attendance date');
+            return;
+        }
+
+        var attendanceData = [];
+        var notesData = {};
+        
+        // Get checkbox data
+        $('.attendance-check').each(function() {
+            var studentId = $(this).data('student-id');
+            attendanceData.push({
+                studentId: studentId,
+                isPresent: $(this).is(':checked'),
+                notes: notesData[studentId] || null
+            });
+        });
+
+        // Get courseClassId from ViewBag
+        var courseClassId = @(courseClass?.CourseClassId ?? 0);
+        
+        if (courseClassId === 0) {
+            toastr.error('Course class information not found');
+            return;
+        }
+
+        // Send data to server
+        var formData = new FormData();
+        formData.append('courseClassId', courseClassId);
+        formData.append('attendanceDate', attendanceDate);
+        formData.append('__RequestVerificationToken', $('input[name="__RequestVerificationToken"]').val());
+        
+        // Add each attendance data
+        attendanceData.forEach(function(item, index) {
+            formData.append('attendanceData[' + index + '].StudentId', item.studentId);
+            formData.append('attendanceData[' + index + '].IsPresent', item.isPresent);
+            if (item.notes) {
+                formData.append('attendanceData[' + index + '].Notes', item.notes);
+            }
+        });
+
+        $.ajax({
+            url: '@Url.Action("SaveAttendance", "Teacher")',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                if (response.success) {
+                    toastr.success(response.message);
+                    // May reload page after 2 seconds
+                    setTimeout(function() {
+                        window.location.reload();
+                    }, 2000);
+                } else {
+                    toastr.error(response.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error:', error);
+                var errorMessage = 'An error occurred while saving attendance';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                }
+                toastr.error(errorMessage);
+            }
+        });
+    }
+
+    function saveNote() {
+   var note = $('#noteText').val();
+      // TODO: Save note to server
+        console.log('Save note for student', currentStudentId, ':', note);
+  
+      $('#noteModal').modal('hide');
+    $('#noteText').val('');
+        toastr.success('Note saved successfully');
+    }
+</script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+}

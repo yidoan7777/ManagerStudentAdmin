@@ -1,0 +1,228 @@
+﻿@model ManagerStudentAdmin.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
+}
+
+<style>
+    .login-container {
+ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        width: 100vw;
+        padding: 20px;
+display: flex;
+        align-items: center;
+   justify-content: center;
+   position: relative;
+    }
+    
+    .login-card {
+        background: rgba(255, 255, 255, 0.95);
+   border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+   animation: slideUp 0.6s ease;
+ backdrop-filter: blur(10px);
+        width: 100%;
+        max-width: 420px;
+    }
+    
+    @@keyframes slideUp {
+        from {
+opacity: 0;
+   transform: translateY(30px);
+        }
+        to {
+ opacity: 1;
+         transform: translateY(0);
+}
+    }
+    
+    .login-header {
+     text-align: center;
+  padding: 35px 30px 25px;
+   background: transparent;
+   color: #333;
+    }
+    
+    .login-header i {
+   color: white;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 18px;
+   border-radius: 50%;
+ width: 90px;
+        height: 90px;
+   display: inline-flex;
+ align-items: center;
+     justify-content: center;
+        margin-bottom: 18px;
+        box-shadow: 0 10px 30px rgba(102,126,234,0.3);
+    }
+    
+    .login-header h3 {
+        color: #333;
+    font-weight: 700;
+   margin: 12px 0 8px 0;
+    }
+    
+    .login-header p {
+        color: #666;
+   margin-bottom: 0;
+        font-size: 0.95rem;
+    }
+    
+    .login-body {
+        padding: 25px 30px 30px;
+    }
+    
+ .input-group-text {
+     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+   border: none;
+        min-width: 45px;
+        justify-content: center;
+    }
+    
+    .form-control {
+   border: 2px solid #e9ecef;
+        padding: 11px 15px;
+        transition: all 0.3s ease;
+        background: white;
+    }
+    
+    .form-control:focus {
+        border-color: #667eea;
+  box-shadow: 0 0 0 0.25rem rgba(102,126,234,0.25);
+        background: white;
+    }
+    
+    .form-label {
+color: #495057;
+        font-weight: 600;
+   margin-bottom: 7px;
+    }
+    
+    .btn-primary {
+ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+        padding: 13px;
+        font-size: 1.05rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+ transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(102,126,234,0.4);
+    }
+    
+    .login-footer-text {
+text-align: center;
+   margin-top: 18px;
+  padding-top: 18px;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .login-footer-text a {
+        color: #667eea;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    
+    .login-footer-text a:hover {
+ color: #764ba2;
+        text-decoration: underline;
+    }
+ 
+  .page-footer {
+ position: absolute;
+        bottom: 0;
+        left: 0;
+  right: 0;
+      text-align: center;
+   padding: 10px;
+        color: rgba(255,255,255,0.9);
+        font-size: 0.8rem;
+        background: rgba(0,0,0,0.1);
+    }
+</style>
+
+<div class="login-container">
+ <div class="container">
+     <div class="row justify-content-center">
+            <div class="col-12">
+       <div class="card login-card mx-auto">
+   <div class="login-header">
+   <i class="fas fa-graduation-cap fa-3x"></i>
+      <h3>Login</h3>
+       <p>Student Management System</p>
+    </div>
+
+             <div class="login-body">
+     @if (TempData["SuccessMessage"] != null)
+    {
+             <div class="alert alert-success alert-dismissible fade show" role="alert">
+       <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+           <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+    }
+
+     @if (TempData["ErrorMessage"] != null)
+    {
+             <div class="alert alert-danger alert-dismissible fade show" role="alert">
+       <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+           <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+    }
+
+          <form asp-action="Login" method="post">
+      <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+      <div class="mb-3">
+   <label asp-for="Email" class="form-label">Email</label>
+        <div class="input-group">
+   <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+        <input asp-for="Email" class="form-control" placeholder="email@@example.com" />
+      </div>
+     <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+         <div class="mb-3">
+       <label asp-for="Password" class="form-label">Password</label>
+     <div class="input-group">
+  <span class="input-group-text"><i class="fas fa-lock"></i></span>
+  <input asp-for="Password" class="form-control" type="password" placeholder="••••••••" />
+        </div>
+       <span asp-validation-for="Password" class="text-danger small"></span>
+     </div>
+
+    <div class="mb-3 form-check">
+   <input asp-for="RememberMe" class="form-check-input" />
+         <label asp-for="RememberMe" class="form-check-label">Remember me</label>
+     </div>
+
+             <div class="d-grid">
+        <button type="submit" class="btn btn-primary btn-lg">
+     <i class="fas fa-sign-in-alt"></i> Login
+       </button>
+        </div>
+  </form>
+
+        <div class="login-footer-text">
+   <p class="mb-0">
+Don't have an account? <a asp-action="Register">Register now</a>
+     </p>
+ </div>
+  </div>
+         </div>
+         </div>
+        </div>
+    </div>
+
+    <div class="page-footer">
+        © 2025 - Student Management System
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

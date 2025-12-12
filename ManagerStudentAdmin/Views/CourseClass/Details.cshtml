@@ -1,0 +1,285 @@
+@model ManagerStudentAdmin.Models.CourseClass
+
+@{
+    ViewData["Title"] = "Course Class Details";
+}
+
+<div class="container-fluid">
+    <div class="card shadow">
+   <div class="card-header bg-info text-white">
+   <h4 class="mb-0">
+       <i class="fas fa-info-circle"></i> Course Class Details
+  </h4>
+ </div>
+<div class="card-body">
+ <div class="row">
+      <div class="col-md-6">
+    <h5 class="border-bottom pb-2 mb-3">
+   <i class="fas fa-book"></i> Course Information
+       </h5>
+      <dl class="row">
+        <dt class="col-sm-4">Course Code:</dt>
+      <dd class="col-sm-8"><strong>@Model.Course?.CourseCode</strong></dd>
+
+   <dt class="col-sm-4">Course Name:</dt>
+ <dd class="col-sm-8">@Model.Course?.CourseName</dd>
+
+  <dt class="col-sm-4">Credits:</dt>
+   <dd class="col-sm-8">
+      <span class="badge bg-primary">@Model.Course?.Credits credits</span>
+  </dd>
+
+    <dt class="col-sm-4">Class:</dt>
+      <dd class="col-sm-8">
+   <span class="badge bg-info">@Model.Class?.ClassName</span>
+      <small class="text-muted d-block">@Model.Class?.ClassName</small>
+   </dd>
+
+  <dt class="col-sm-4">Semester:</dt>
+<dd class="col-sm-8">
+      <span class="badge bg-secondary">@Model.Semester?.SemesterName</span>
+   <small class="text-muted d-block">
+   @Model.Semester?.StartDate.ToString("dd/MM/yyyy") - 
+@Model.Semester?.EndDate.ToString("dd/MM/yyyy")
+       </small>
+ </dd>
+    </dl>
+</div>
+
+    <div class="col-md-6">
+       <h5 class="border-bottom pb-2 mb-3">
+ <i class="fas fa-chalkboard-teacher"></i> Teaching Information
+     </h5>
+  <dl class="row">
+    <dt class="col-sm-4">Instructor:</dt>
+   <dd class="col-sm-8">
+    @if (Model.Teacher != null)
+ {
+        <div>
+     <i class="fas fa-user-tie text-primary"></i>
+   <strong>@Model.Teacher.User?.FullName</strong>
+   </div>
+  <small class="text-muted">@Model.Teacher.TeacherCode</small>
+ }
+     else
+       {
+      <span class="text-muted">Not assigned</span>
+}
+    </dd>
+
+   <dt class="col-sm-4">Schedule:</dt>
+   <dd class="col-sm-8">
+    @if (!string.IsNullOrEmpty(Model.Schedule))
+    {
+ <span class="badge bg-light text-dark">
+   <i class="fas fa-clock"></i> @Model.Schedule
+       </span>
+   }
+ else
+ {
+  <span class="text-muted">Not scheduled</span>
+  }
+ </dd>
+
+      <dt class="col-sm-4">Classroom:</dt>
+      <dd class="col-sm-8">
+  @if (!string.IsNullOrEmpty(Model.Room))
+{
+<span class="badge bg-light text-dark">
+      <i class="fas fa-door-open"></i> @Model.Room
+       </span>
+       }
+   else
+  {
+        <span class="text-muted">Not assigned</span>
+  }
+</dd>
+
+       <dt class="col-sm-4">Time:</dt>
+     <dd class="col-sm-8">
+   @if (Model.StartDate.HasValue && Model.EndDate.HasValue)
+         {
+   <small>
+  @Model.StartDate.Value.ToString("dd/MM/yyyy") - 
+      @Model.EndDate.Value.ToString("dd/MM/yyyy")
+  </small>
+      }
+    else
+    {
+      <span class="text-muted">Not determined</span>
+  }
+</dd>
+
+  <dt class="col-sm-4">Status:</dt>
+        <dd class="col-sm-8">
+     @if (Model.IsActive)
+     {
+        <span class="badge bg-success">
+     <i class="fas fa-check-circle"></i> Active
+      </span>
+ }
+         else
+ {
+      <span class="badge bg-secondary">
+     <i class="fas fa-times-circle"></i> Inactive
+  </span>
+         }
+     </dd>
+ </dl>
+</div>
+    </div>
+
+            <hr />
+
+@{
+    var registrations = Model.CourseRegistrations
+        .Where(cr => cr.Student != null)
+        .OrderBy(cr => cr.Student!.StudentCode)
+        .ToList();
+
+    var gradesLookup = Model.Grades
+        .Where(g => g.Student != null)
+        .ToDictionary(g => g.StudentId, g => g);
+}
+
+<h5 class="mb-3">
+    <i class="fas fa-users"></i> Student List
+    <span class="badge bg-primary">@registrations.Count students</span>
+</h5>
+
+@if (registrations.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-hover table-sm">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Student ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Attendance Score</th>
+                    <th>Midterm Score</th>
+                    <th>Final Score</th>
+                    <th>Average Score</th>
+                    <th>Grade</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var stt = 1;
+                }
+                @foreach (var registration in registrations)
+                {
+                    var student = registration.Student!;
+                    var status = registration.Status ?? "Pending";
+                    // Convert Vietnamese status to English for display
+                    var displayStatus = status switch
+                    {
+                        "Đã duyệt" => "Approved",
+                        "Đang chờ" => "Pending",
+                        "Từ chối" => "Rejected",
+                        "Đã hủy" => "Cancelled",
+                        _ => status
+                    };
+                    var badgeClass = displayStatus switch
+                    {
+                        "Approved" => "bg-success",
+                        "Pending" => "bg-warning text-dark",
+                        "Rejected" or "Cancelled" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+
+                    gradesLookup.TryGetValue(student.StudentId, out var grade);
+
+                    <tr>
+                        <td>@stt</td>
+                        <td><strong>@student.StudentCode</strong></td>
+                        <td>@student.User?.FullName</td>
+                        <td>@student.User?.Email</td>
+                        <td>
+                            <span class="badge @badgeClass">@displayStatus</span>
+                        </td>
+                        <td>
+                            @if (grade?.AttendanceScore.HasValue == true)
+                            {
+                                <span>@grade.AttendanceScore!.Value.ToString("0.0")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">--</span>
+                            }
+                        </td>
+                        <td>
+                            @if (grade?.MidtermScore.HasValue == true)
+                            {
+                                <span>@grade.MidtermScore!.Value.ToString("0.0")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">--</span>
+                            }
+                        </td>
+                        <td>
+                            @if (grade?.FinalScore.HasValue == true)
+                            {
+                                <span>@grade.FinalScore!.Value.ToString("0.0")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">--</span>
+                            }
+                        </td>
+                        <td>
+                            @if (grade?.AverageScore.HasValue == true)
+                            {
+                                <strong class="text-primary">@grade.AverageScore!.Value.ToString("0.00")</strong>
+                            }
+                            else
+                            {
+                                <span class="text-muted">--</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(grade?.LetterGrade))
+                            {
+                                var gradeBadge = grade!.LetterGrade switch
+                                {
+                                    "A" => "bg-success",
+                                    "B+" or "B" => "bg-info",
+                                    "C+" or "C" => "bg-warning",
+                                    "D" => "bg-secondary",
+                                    _ => "bg-danger"
+                                };
+                                <span class="badge @gradeBadge">@grade.LetterGrade</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">--</span>
+                            }
+                        </td>
+                    </tr>
+                    stt++;
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i> No students enrolled in this class.
+    </div>
+}
+
+ <div class="mt-4">
+    <a asp-action="Index" class="btn btn-secondary">
+   <i class="fas fa-arrow-left"></i> Back
+      </a>
+  <a asp-action="Edit" asp-route-id="@Model.CourseClassId" class="btn btn-warning">
+     <i class="fas fa-edit"></i> Edit
+    </a>
+       </div>
+     </div>
+    </div>
+</div>

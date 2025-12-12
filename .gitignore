@@ -1,0 +1,63 @@
+## .NET Core / ASP.NET Core
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+
+## Visual Studio
+.vs/
+*.vspscc
+*.vssscc
+
+## User-specific files
+*.rsuser
+*.user
+*.userosscache
+*.suo
+
+## Database
+*.mdf
+*.ldf
+*.db
+
+## NuGet
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Node
+node_modules/
+npm-debug.log
+yarn-error.log
+
+## Scripts không cần thiết
+upload_to_github.ps1
+upload_zip_to_github.ps1
+package_project.ps1
+HUONG_DAN_UPLOAD_GITHUB.md
+
+## App settings (có thể chứa thông tin nhạy cảm)
+appsettings.Development.json
+
+## OS
+.DS_Store
+Thumbs.db
+

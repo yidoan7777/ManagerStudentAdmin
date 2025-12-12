@@ -1,0 +1,125 @@
+﻿@model List<ManagerStudentAdmin.Models.CourseClass>
+@{
+    ViewData["Title"] = "My Schedule";
+    var currentSemester = ViewBag.CurrentSemester as ManagerStudentAdmin.Models.Semester;
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="fas fa-calendar"></i> Course Schedule</h2>
+        @if (currentSemester != null)
+        {
+            <p class="text-muted">
+                <strong>Semester:</strong> @currentSemester.SemesterName 
+                (@currentSemester.StartDate.ToString("MM/dd/yyyy") - @currentSemester.EndDate.ToString("MM/dd/yyyy"))
+            </p>
+        }
+        else
+        {
+            <p class="text-muted">
+                <strong>Note:</strong> There is currently no active semester. Displaying all registered courses.
+            </p>
+        }
+    </div>
+</div>
+
+@* TempData messages are handled in _Layout.cshtml *@
+
+<div class="card shadow">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> Course Schedule</h5>
+        @if (Model != null && Model.Any())
+        {
+            <span class="badge bg-light text-dark">Total: @Model.Count course@(Model.Count > 1 ? "s" : "")</span>
+        }
+    </div>
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-primary">
+                        <tr>
+                            <th style="width: 25%;">Course</th>
+                            <th style="width: 15%;">Course Code</th>
+                            <th class="text-center" style="width: 10%;">Credits</th>
+                            <th style="width: 20%;">Lecturer</th>
+                            <th style="width: 20%;">Schedule</th>
+                            <th class="text-center" style="width: 10%;">Room</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td><strong>@item.Course?.CourseName</strong></td>
+                                <td>@item.Course?.CourseCode</td>
+                                <td class="text-center">
+                                    <span class="badge bg-info">@item.Course?.Credits Credits</span>
+                                </td>
+                                <td>
+                                    @if (item.Teacher?.User != null)
+                                    {
+                                        <i class="fas fa-user"></i> @item.Teacher.User.FullName
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not assigned</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.Schedule))
+                                    {
+                                        <i class="fas fa-clock"></i> @item.Schedule
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not scheduled yet</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (!string.IsNullOrEmpty(item.Room))
+                                    {
+                                        <span class="badge bg-success">@item.Room</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-info mt-3">
+                <i class="fas fa-info-circle"></i> 
+                <strong>Note:</strong> This list includes courses assigned to your class and courses you have registered for individually. 
+                Please check your schedule regularly for any updates or changes.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning text-center">
+                <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+                <h5>No Schedule Available</h5>
+                <p>You don't have any courses in the current semester.</p>
+                @if (currentSemester != null)
+                {
+                    <a asp-action="RegisterCourses" class="btn btn-primary mt-2">
+                        <i class="fas fa-plus-circle"></i> Register Courses
+                    </a>
+                }
+                else
+                {
+                    <p class="mt-2">
+                        <a asp-action="RegisterCourses" class="btn btn-primary">
+                            <i class="fas fa-plus-circle"></i> Register Courses
+                        </a>
+                    </p>
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,179 @@
+@model ManagerStudentAdmin.Models.Student
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+ <h2><i class="fas fa-user"></i> My Profile</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+    <!-- Avatar & Basic Info Card -->
+        <div class="card shadow text-center mb-4">
+            <div class="card-body">
+    <div class="mb-3">
+   @if (!string.IsNullOrEmpty(Model.User?.Avatar))
+  {
+    <img src="@Model.User.Avatar" alt="Avatar" class="rounded-circle img-thumbnail" 
+    style="width: 150px; height: 150px; object-fit: cover;">
+    }
+  else
+ {
+ <img src="https://ui-avatars.com/api/?name=@Uri.EscapeDataString(Model.User?.FullName ?? "User")&size=150&background=007bff&color=fff" 
+    alt="Avatar" class="rounded-circle img-thumbnail" 
+   style="width: 150px; height: 150px; object-fit: cover;">
+   }
+   </div>
+        <h4 class="mb-1">@Model.User?.FullName</h4>
+   <p class="text-muted mb-1">@Model.StudentCode</p>
+       <p class="text-muted">
+         <i class="fas fa-envelope"></i> @Model.User?.Email
+</p>
+   <hr/>
+     <div class="d-grid gap-2">
+    <a asp-action="EditProfile" class="btn btn-primary">
+ <i class="fas fa-edit"></i> Edit Profile
+ </a>
+      <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-outline-warning">
+ <i class="fas fa-key"></i> Change Password
+   </a>
+   </div>
+   </div>
+ </div>
+
+        <!-- Status Card -->
+    <div class="card shadow mb-4">
+   <div class="card-header bg-info text-white">
+ <h6 class="mb-0"><i class="fas fa-info-circle"></i> Status</h6>
+   </div>
+            <div class="card-body">
+   <div class="d-flex justify-content-between mb-2">
+       <span>Status:</span>
+      @{
+          string displayStatus;
+          if (Model.User?.IsApproved == true)
+          {
+              displayStatus = !string.IsNullOrEmpty(Model.Status) && Model.Status != "Pending Approval" ? Model.Status : "Active";
+          }
+          else
+          {
+              displayStatus = "Pending Approval";
+          }
+      }
+      <span class="badge @(displayStatus == "Pending Approval" ? "bg-warning" : "bg-success")">@displayStatus</span>
+        </div>
+ <div class="d-flex justify-content-between">
+     <span>Class:</span>
+        <strong>@(Model.Class?.ClassName ?? ViewBag.RegisteredClassName ?? "Not assigned")</strong>
+ </div>
+   </div>
+   </div>
+    </div>
+
+    <div class="col-md-8">
+ <!-- Personal Information Card -->
+      <div class="card shadow mb-4">
+     <div class="card-header bg-primary text-white">
+  <h5 class="mb-0"><i class="fas fa-address-card"></i> Personal Information</h5>
+   </div>
+    <div class="card-body">
+           <div class="row mb-3">
+     <div class="col-md-4"><strong>Full Name:</strong></div>
+       <div class="col-md-8">@Model.User?.FullName</div>
+       </div>
+       <div class="row mb-3">
+     <div class="col-md-4"><strong>Student Code:</strong></div>
+      <div class="col-md-8">@Model.StudentCode</div>
+      </div>
+     <div class="row mb-3">
+       <div class="col-md-4"><strong>Email:</strong></div>
+     <div class="col-md-8">@Model.User?.Email</div>
+   </div>
+       <div class="row mb-3">
+      <div class="col-md-4"><strong>Phone Number:</strong></div>
+     <div class="col-md-8">@(Model.User?.PhoneNumber ?? "Not updated")</div>
+  </div>
+  <div class="row mb-3">
+  <div class="col-md-4"><strong>Date of Birth:</strong></div>
+        <div class="col-md-8">@(Model.DateOfBirth?.ToString("dd/MM/yyyy") ?? "Not updated")</div>
+ </div>
+   <div class="row mb-3">
+      <div class="col-md-4"><strong>Gender:</strong></div>
+<div class="col-md-8">@(Model.Gender ?? "Not updated")</div>
+      </div>
+     <div class="row mb-3">
+ <div class="col-md-4"><strong>Province/City:</strong></div>
+  <div class="col-md-8">@(Model.User?.Province ?? "Not updated")</div>
+    </div>
+  <div class="row mb-3">
+   <div class="col-md-4"><strong>Address:</strong></div>
+   <div class="col-md-8">@(Model.User?.Address ?? "Not updated")</div>
+       </div>
+       </div>
+ </div>
+
+  <!-- Academic Information Card -->
+ <div class="card shadow mb-4">
+      <div class="card-header bg-success text-white">
+  <h5 class="mb-0"><i class="fas fa-graduation-cap"></i> Academic Information</h5>
+  </div>
+   <div class="card-body">
+         <div class="row mb-3">
+      <div class="col-md-4"><strong>Class:</strong></div>
+        <div class="col-md-8">@(Model.Class?.ClassName ?? ViewBag.RegisteredClassName ?? "Not assigned")</div>
+ </div>
+      <div class="row mb-3">
+          <div class="col-md-4"><strong>Course Year:</strong></div>
+          <div class="col-md-8">@(Model.Class?.CourseYear?.ToString() ?? "Not assigned")</div>
+</div>
+       <div class="row mb-3">
+        <div class="col-md-4"><strong>Status:</strong></div>
+        <div class="col-md-8">
+  @{
+      string displayStatus2;
+      if (Model.User?.IsApproved == true)
+      {
+          displayStatus2 = !string.IsNullOrEmpty(Model.Status) && Model.Status != "Pending Approval" ? Model.Status : "Active";
+      }
+      else
+      {
+          displayStatus2 = "Pending Approval";
+      }
+  }
+  <span class="badge @(displayStatus2 == "Pending Approval" ? "bg-warning" : "bg-success")">@displayStatus2</span>
+ </div>
+       </div>
+        <div class="row mb-3">
+        <div class="col-md-4"><strong>Enrollment Date:</strong></div>
+    <div class="col-md-8">@Model.EnrollmentDate.ToString("dd/MM/yyyy")</div>
+   </div>
+    </div>
+        </div>
+
+        <!-- Quick Actions Card -->
+        <div class="card shadow">
+   <div class="card-header bg-warning text-dark">
+       <h5 class="mb-0"><i class="fas fa-bolt"></i> Quick Access</h5>
+  </div>
+   <div class="card-body">
+      <div class="d-grid gap-2">
+   <a asp-action="MyGrades" class="btn btn-outline-primary">
+      <i class="fas fa-star"></i> View Grades
+   </a>
+   <a asp-action="MySchedule" class="btn btn-outline-success">
+ <i class="fas fa-calendar"></i> View Schedule
+     </a>
+  <a asp-action="MyMaterials" class="btn btn-outline-info">
+       <i class="fas fa-book"></i> Course Materials
+    </a>
+ <a asp-action="MyTests" class="btn btn-outline-danger">
+        <i class="fas fa-clipboard-list"></i> Tests
+       </a>
+   </div>
+     </div>
+        </div>
+</div>
+</div>

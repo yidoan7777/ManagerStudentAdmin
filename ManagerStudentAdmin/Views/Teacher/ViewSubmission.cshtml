@@ -1,0 +1,304 @@
+@model ManagerStudentAdmin.Models.StudentTestSubmission
+@{
+    ViewData["Title"] = "Chi tiết bài nộp";
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+        <h2><i class="fas fa-eye"></i> Chi tiết bài nộp</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="MyCourses">Môn học của tôi</a></li>
+                <li class="breadcrumb-item"><a asp-action="OnlineTests" asp-route-id="@Model.Test?.CourseClassId">Bài kiểm tra</a></li>
+                <li class="breadcrumb-item"><a asp-action="TestSubmissions" asp-route-id="@Model.TestId">Bài nộp của sinh viên</a></li>
+                <li class="breadcrumb-item active">Chi tiết</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-action="TestSubmissions" asp-route-id="@Model.TestId" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+        </a>
+    </div>
+</div>
+
+<!-- Thông tin sinh viên -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-user"></i> Thông tin sinh viên</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Mã sinh viên:</strong></td>
+                        <td><strong>@Model.Student?.StudentCode</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Họ tên:</strong></td>
+                        <td>@Model.Student?.User?.FullName</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Email:</strong></td>
+                        <td>@Model.Student?.User?.Email</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Thời gian nộp:</strong></td>
+                        <td>@Model.SubmissionTime.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Trạng thái:</strong></td>
+                        <td>
+                            @if (Model.IsLate)
+                            {
+                                <span class="badge bg-warning">Nộp muộn</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Đúng hạn</span>
+                            }
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Điểm số:</strong></td>
+                        <td>
+                            @{
+                                // Tính điểm từ Answers nếu TotalScore chưa có
+                                int? displayScore = Model.TotalScore;
+                                if (!displayScore.HasValue && Model.Answers != null && Model.Answers.Any())
+                                {
+                                    displayScore = Model.Answers.Sum(a => a.PointsEarned);
+                                }
+                            }
+                            @if (displayScore.HasValue)
+                            {
+                                <span class="badge bg-success fs-6">@displayScore.Value / @Model.Test?.TotalPoints</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Chưa chấm</span>
+                            }
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thông tin bài kiểm tra -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="fas fa-info-circle"></i> Thông tin bài kiểm tra</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Tiêu đề:</strong></td>
+                        <td>@Model.Test?.Title</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Loại:</strong></td>
+                        <td><span class="badge bg-info">@Model.Test?.TestType</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Môn học:</strong></td>
+                        <td>@Model.Test?.CourseClass?.Course?.CourseName</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Tổng điểm:</strong></td>
+                        <td><span class="badge bg-success">@Model.Test?.TotalPoints</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Thời gian:</strong></td>
+                        <td>@Model.Test?.StartTime.ToString("dd/MM/yyyy HH:mm") - @Model.Test?.EndTime.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chi tiết câu trả lời -->
+<div class="card shadow">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Chi tiết câu trả lời</h5>
+    </div>
+    <div class="card-body">
+        @if (Model.Test?.Questions != null && Model.Test.Questions.Any())
+        {
+            int questionIndex = 1;
+            @foreach (var question in Model.Test.Questions.OrderBy(q => q.OrderNumber))
+            {
+                var studentAnswer = Model.Answers?.FirstOrDefault(a => a.QuestionId == question.QuestionId);
+                var isCorrect = studentAnswer?.IsCorrect ?? false;
+                
+                <div class="card mb-3 @(isCorrect ? "border-success" : "border-danger")">
+                    <div class="card-header @(isCorrect ? "bg-success" : "bg-danger") text-white d-flex justify-content-between align-items-center">
+                        <strong>Câu hỏi @questionIndex</strong>
+                        <span class="badge bg-light text-dark">
+                            @if (studentAnswer != null)
+                            {
+                                @($"{studentAnswer.PointsEarned} / {question.Points} điểm")
+                            }
+                            else
+                            {
+                                @($"0 / {question.Points} điểm")
+                            }
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p class="fw-bold mb-3">@question.QuestionText</p>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" disabled @(studentAnswer?.SelectedOption == "A" ? "checked" : "")>
+                                    <label class="form-check-label @(question.CorrectAnswer == "A" ? "text-success fw-bold" : studentAnswer?.SelectedOption == "A" ? "text-danger" : "")">
+                                        A. @question.OptionA
+                                        @if (question.CorrectAnswer == "A")
+                                        {
+                                            <i class="fas fa-check-circle text-success"></i>
+                                        }
+                                        @if (studentAnswer?.SelectedOption == "A" && !isCorrect)
+                                        {
+                                            <i class="fas fa-times-circle text-danger"></i>
+                                        }
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" disabled @(studentAnswer?.SelectedOption == "B" ? "checked" : "")>
+                                    <label class="form-check-label @(question.CorrectAnswer == "B" ? "text-success fw-bold" : studentAnswer?.SelectedOption == "B" ? "text-danger" : "")">
+                                        B. @question.OptionB
+                                        @if (question.CorrectAnswer == "B")
+                                        {
+                                            <i class="fas fa-check-circle text-success"></i>
+                                        }
+                                        @if (studentAnswer?.SelectedOption == "B" && !isCorrect)
+                                        {
+                                            <i class="fas fa-times-circle text-danger"></i>
+                                        }
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" disabled @(studentAnswer?.SelectedOption == "C" ? "checked" : "")>
+                                    <label class="form-check-label @(question.CorrectAnswer == "C" ? "text-success fw-bold" : studentAnswer?.SelectedOption == "C" ? "text-danger" : "")">
+                                        C. @question.OptionC
+                                        @if (question.CorrectAnswer == "C")
+                                        {
+                                            <i class="fas fa-check-circle text-success"></i>
+                                        }
+                                        @if (studentAnswer?.SelectedOption == "C" && !isCorrect)
+                                        {
+                                            <i class="fas fa-times-circle text-danger"></i>
+                                        }
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" disabled @(studentAnswer?.SelectedOption == "D" ? "checked" : "")>
+                                    <label class="form-check-label @(question.CorrectAnswer == "D" ? "text-success fw-bold" : studentAnswer?.SelectedOption == "D" ? "text-danger" : "")">
+                                        D. @question.OptionD
+                                        @if (question.CorrectAnswer == "D")
+                                        {
+                                            <i class="fas fa-check-circle text-success"></i>
+                                        }
+                                        @if (studentAnswer?.SelectedOption == "D" && !isCorrect)
+                                        {
+                                            <i class="fas fa-times-circle text-danger"></i>
+                                        }
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert @(isCorrect ? "alert-success" : "alert-danger") mb-0">
+                            <strong>
+                                @if (studentAnswer != null)
+                                {
+                                    if (isCorrect)
+                                    {
+                                        <i class="fas fa-check-circle"></i> <text>Đáp án đúng!</text>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-times-circle"></i> <text>Đáp án sai. Đáp án đúng là: @question.CorrectAnswer</text>
+                                    }
+                                }
+                                else
+                                {
+                                    <i class="fas fa-exclamation-circle"></i> <text>Chưa trả lời. Đáp án đúng là: @question.CorrectAnswer</text>
+                                }
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+                questionIndex++;
+            }
+        }
+        else
+        {
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle fa-2x mb-3"></i>
+                <h5>Không có câu hỏi nào</h5>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Tổng kết -->
+<div class="card shadow mt-3">
+    <div class="card-body text-center">
+        <h4 class="mb-3">Tổng kết</h4>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded">
+                    <h6 class="text-muted">Tổng số câu hỏi</h6>
+                    <h3 class="mb-0">@(Model.Test?.Questions?.Count ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded">
+                    <h6 class="text-muted">Số câu đúng</h6>
+                    <h3 class="mb-0 text-success">@(Model.Answers?.Count(a => a.IsCorrect) ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded">
+                    <h6 class="text-muted">Tổng điểm</h6>
+                    <h3 class="mb-0 text-primary">
+                        @{
+                            // Tính điểm từ Answers nếu TotalScore chưa có
+                            int? totalScoreDisplay = Model.TotalScore;
+                            if (!totalScoreDisplay.HasValue && Model.Answers != null && Model.Answers.Any())
+                            {
+                                totalScoreDisplay = Model.Answers.Sum(a => a.PointsEarned);
+                            }
+                        }
+                        @if (totalScoreDisplay.HasValue)
+                        {
+                            @($"{totalScoreDisplay.Value} / {Model.Test?.TotalPoints}")
+                        }
+                        else
+                        {
+                            <text>Chưa chấm</text>
+                        }
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -1,0 +1,213 @@
+﻿@model ManagerStudentAdmin.Models.StudentTestSubmission
+@{
+ ViewData["Title"] = "View Submission";
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="fas fa-file-alt"></i> Your Submission</h2>
+  <nav aria-label="breadcrumb">
+   <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-action="MyTests">Tests</a></li>
+    <li class="breadcrumb-item active">View Submission</li>
+   </ol>
+        </nav>
+  </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+  <div class="card shadow mb-4">
+  <div class="card-header bg-success text-white">
+       <h5 class="mb-0">@Model.Test?.Title</h5>
+     </div>
+  <div class="card-body">
+ <div class="row mb-3">
+       <div class="col-md-6">
+      <p><strong>Course:</strong> @Model.Test?.CourseClass?.Course?.CourseName</p>
+ <p><strong>Type:</strong> 
+         <span class="badge bg-info">
+     @(Model.Test?.TestType == "Quiz" ? "Quiz" : 
+ Model.Test?.TestType == "Assignment" ? "Assignment" : "Exam")
+ </span>
+               </p>
+</div>
+ <div class="col-md-6">
+   <p><strong>Submission Time:</strong> @Model.SubmissionTime.ToString("dd/MM/yyyy HH:mm")</p>
+         @if (Model.TotalScore.HasValue)
+     {
+ <p><strong>Score:</strong> 
+        <span class="badge bg-success fs-5">@Model.TotalScore / @Model.Test?.TotalPoints</span>
+     </p>
+   }
+        else
+     {
+  <p><strong>Status:</strong> <span class="badge bg-warning">Awaiting Grading</span></p>
+      }
+</div>
+   </div>
+
+<div class="alert @(Model.IsLate ? "alert-warning" : "alert-success")">
+  <i class="fas @(Model.IsLate ? "fa-exclamation-triangle" : "fa-check-circle")"></i> 
+       <strong>@(Model.IsLate ? "Late Submission" : "On Time")</strong>
+   </div>
+
+         @if (!string.IsNullOrEmpty(Model.TeacherComment) && !Model.TeacherComment.StartsWith("[FILE:"))
+    {
+     <div class="alert alert-info">
+     <strong><i class="fas fa-comment"></i> Teacher's Comment:</strong>
+   <p class="mb-0">@Model.TeacherComment</p>
+  </div>
+}
+      </div>
+        </div>
+
+        @if (Model.Test?.TestType == "Assignment")
+ {
+         <div class="card shadow mb-4">
+ <div class="card-header bg-light">
+     <h5 class="mb-0">Submitted File</h5>
+     </div>
+  <div class="card-body">
+    @if (!string.IsNullOrEmpty(Model.TeacherComment) && Model.TeacherComment.StartsWith("[FILE:"))
+     {
+        var filePath = Model.TeacherComment.Replace("[FILE:", "").Replace("]", "");
+   <a href="@filePath" target="_blank" class="btn btn-primary">
+      <i class="fas fa-download"></i> Download Submitted File
+          </a>
+      }
+     else
+  {
+        <p class="text-muted">No file</p>
+   }
+            </div>
+    </div>
+   }
+ else if (Model.Test?.TestType == "Quiz" || Model.Test?.TestType == "Exam")
+        {
+            <div class="card shadow mb-4">
+         <div class="card-header bg-light">
+    <h5 class="mb-0">Your Answers</h5>
+ </div>
+      <div class="card-body">
+@if (Model.Answers != null && Model.Answers.Any())
+     {
+       int questionNumber = 1;
+        foreach (var answer in Model.Answers.OrderBy(a => a.QuestionId))
+   {
+        var question = answer.Question;
+  var isCorrect = answer.IsCorrect;
+
+      <div class="card mb-3 @(isCorrect ? "border-success" : "border-danger")">
+    <div class="card-header @(isCorrect ? "bg-success text-white" : "bg-danger text-white")">
+       <strong>Question @questionNumber</strong> (@question?.Points points)
+        @if (isCorrect)
+{
+      <span class="float-end"><i class="fas fa-check"></i> Correct (+@answer.PointsEarned points)</span>
+         }
+      else
+        {
+        <span class="float-end"><i class="fas fa-times"></i> Incorrect</span>
+      }
+   </div>
+        <div class="card-body">
+      <p class="mb-3"><strong>@question?.QuestionText</strong></p>
+    
+<div class="row">
+               <div class="col-md-6">
+      <p class="mb-1"><strong>A.</strong> @question?.OptionA</p>
+   <p class="mb-1"><strong>B.</strong> @question?.OptionB</p>
+     <p class="mb-1"><strong>C.</strong> @question?.OptionC</p>
+         <p class="mb-1"><strong>D.</strong> @question?.OptionD</p>
+      </div>
+    <div class="col-md-6">
+   <p class="mb-1">
+   <strong>Your Answer:</strong> 
+   <span class="badge @(isCorrect ? "bg-success" : "bg-danger")">
+ @answer.SelectedOption
+     </span>
+          </p>
+      <p class="mb-1">
+  <strong>Correct Answer:</strong> 
+  <span class="badge bg-success">@question?.CorrectAnswer</span>
+              </p>
+             </div>
+    </div>
+   </div>
+  </div>
+    questionNumber++;
+     }
+    }
+ else
+         {
+ <p class="text-muted">No answers</p>
+        }
+      </div>
+       </div>
+    }
+
+        <div class="text-center">
+ <a asp-action="MyTests" class="btn btn-primary btn-lg">
+ <i class="fas fa-arrow-left"></i> Back to List
+     </a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow">
+         <div class="card-header bg-info text-white">
+     <h6 class="mb-0"><i class="fas fa-chart-bar"></i> Statistics</h6>
+            </div>
+  <div class="card-body">
+   @if (Model.Test?.TestType != "Assignment" && Model.Answers != null && Model.IsGraded)
+    {
+       var totalQuestions = Model.Answers.Count;
+   var correctAnswers = Model.Answers.Count(a => a.IsCorrect);
+         var wrongAnswers = totalQuestions - correctAnswers;
+  var percentage = totalQuestions > 0 ? (correctAnswers * 100.0 / totalQuestions) : 0;
+
+       <div class="text-center mb-3">
+           <h2 class="text-primary">@percentage.ToString("F1")%</h2>
+     <p class="text-muted">Correct Rate</p>
+</div>
+
+        <hr/>
+
+          <div class="d-flex justify-content-between mb-2">
+  <span><i class="fas fa-question-circle text-info"></i> Total Questions:</span>
+  <strong>@totalQuestions</strong>
+       </div>
+         <div class="d-flex justify-content-between mb-2">
+     <span><i class="fas fa-check-circle text-success"></i> Correct:</span>
+       <strong class="text-success">@correctAnswers</strong>
+          </div>
+            <div class="d-flex justify-content-between mb-2">
+  <span><i class="fas fa-times-circle text-danger"></i> Incorrect:</span>
+          <strong class="text-danger">@wrongAnswers</strong>
+       </div>
+
+     <hr/>
+
+    <div class="progress" style="height: 25px;">
+            <div class="progress-bar bg-success" role="progressbar" 
+        style="width: @percentage%" 
+       aria-valuenow="@percentage" aria-valuemin="0" aria-valuemax="100">
+          @correctAnswers/@totalQuestions
+  </div>
+  </div>
+    }
+        else
+         {
+          <p class="text-muted">@(Model.IsGraded ? "Graded" : "Awaiting teacher's grading")</p>
+          @if (Model.TotalScore.HasValue)
+          {
+         <div class="text-center">
+              <h2 class="text-primary">@Model.TotalScore / @Model.Test?.TotalPoints</h2>
+         <p class="text-muted">Score</p>
+    </div>
+          }
+       }
+        </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,222 @@
+﻿@model List<(ManagerStudentAdmin.Models.ApplicationUser User, IList<string> Roles)>
+@{
+    ViewData["Title"] = "Account Management";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-users"></i> Account Management</h2>
+     <a asp-action="PendingUsers" class="btn btn-warning">
+    <i class="fas fa-user-clock"></i> Pending Accounts
+  </a>
+    </div>
+
+    <div class="card shadow">
+   <div class="card-body">
+      <div class="table-responsive">
+       <table class="table table-hover">
+        <thead class="table-light">
+      <tr>
+        <th>Full Name</th>
+      <th>Email</th>
+     <th>Phone Number</th>
+      <th>Account Type</th>
+     <th>Status</th>
+      <th>Created Date</th>
+   <th>Actions</th>
+  </tr>
+    </thead>
+     <tbody>
+        @foreach (var item in Model)
+       {
+    <tr class="@(item.User.IsActive ? "" : "table-secondary")">
+       <td>
+   <i class="fas fa-user text-muted me-2"></i>
+ <strong>@item.User.FullName</strong>
+   </td>
+      <td>@item.User.Email</td>
+        <td>@(item.User.PhoneNumber ?? "Not updated")</td>
+       <td>
+       @if (item.Roles.Contains("Admin"))
+      {
+  <span class="badge bg-danger">
+       <i class="fas fa-user-shield"></i> Admin
+        </span>
+      }
+         else if (item.Roles.Contains("Teacher"))
+ {
+     <span class="badge bg-success">
+     <i class="fas fa-chalkboard-teacher"></i> Teacher
+       </span>
+ }
+  else if (item.Roles.Contains("Student"))
+    {
+        <span class="badge bg-primary">
+   <i class="fas fa-user-graduate"></i> Student
+      </span>
+  }
+      else
+     {
+        <span class="badge bg-secondary">Undefined</span>
+ }
+     </td>
+       <td>
+       @if (!item.User.IsApproved)
+       {
+ <span class="badge bg-warning">
+       <i class="fas fa-clock"></i> Pending Approval
+    </span>
+     }
+      else if (item.User.IsActive)
+{
+   <span class="badge bg-success">
+        <i class="fas fa-check-circle"></i> Active
+    </span>
+       }
+    else
+    {
+     <span class="badge bg-secondary">
+   <i class="fas fa-ban"></i> Disabled
+  </span>
+ }
+        </td>
+    <td>@item.User.CreatedDate.ToString("dd/MM/yyyy")</td>
+ <td>
+ @if (item.User.IsApproved && !item.Roles.Contains("Admin"))
+ {
+            <div class="btn-group" role="group">
+    <form asp-action="ToggleUserStatus" method="post" class="d-inline">
+                <input type="hidden" name="userId" value="@item.User.Id" />
+ @if (item.User.IsActive)
+  {
+       <button type="submit" class="btn btn-sm btn-warning"
+     onclick="return confirm('Are you sure you want to disable this account?')"
+title="Disable">
+    <i class="fas fa-ban"></i>
+       </button>
+                    }
+     else
+   {
+      <button type="submit" class="btn btn-sm btn-success"
+       onclick="return confirm('Are you sure you want to activate this account?')"
+     title="Activate">
+            <i class="fas fa-check"></i>
+      </button>
+        }
+ </form>
+        
+<button type="button" class="btn btn-sm btn-danger" 
+   onclick="deleteUser('@item.User.Id', '@item.User.FullName', '@item.Roles.FirstOrDefault()')"
+   title="Delete Account">
+   <i class="fas fa-trash"></i>
+     </button>
+    </div>
+   }
+   else if (!item.User.IsApproved)
+   {
+       <span class="text-muted"><i class="fas fa-clock"></i> Pending Approval</span>
+   }
+   else
+   {
+       <span class="text-muted">Admin</span>
+   }
+ </td>
+    </tr>
+     }
+  </tbody>
+    </table>
+      </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function deleteUser(userId, fullName, role) {
+        var roleText = role === 'Student' ? 'student' : (role === 'Teacher' ? 'teacher' : 'user');
+    
+        if (confirm(`Are you sure you want to delete the ${roleText} account "${fullName}"?\n\nNote: The account and all related data will be permanently deleted!`)) {
+            console.log('Starting delete user:', userId, fullName, role);
+   
+            // Tạo form data
+     var formData = new FormData();
+      formData.append('userId', userId);
+ 
+  // Lấy token từ hidden input
+ var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+if (tokenInput) {
+             formData.append('__RequestVerificationToken', tokenInput.value);
+    console.log('Token found and added');
+            } else {
+      console.error('AntiForgeryToken not found');
+         alert('Error: Security token not found. Please reload the page.');
+  return;
+        }
+   
+            // Hiển thị loading overlay
+       var loadingOverlay = document.createElement('div');
+            loadingOverlay.id = 'deleteLoadingOverlay';
+            loadingOverlay.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; display: flex; align-items: center; justify-content: center;';
+            loadingOverlay.innerHTML = '<div style="background: white; padding: 30px 50px; border-radius: 10px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.3);"><i class="fas fa-spinner fa-spin fa-3x text-primary mb-3"></i><h5>Deleting account...</h5><p class="text-muted mb-0">Please wait</p></div>';
+            document.body.appendChild(loadingOverlay);
+          console.log('Loading overlay displayed');
+   
+      // Timeout sau 30 giây
+   var timeoutId = setTimeout(function() {
+                var overlay = document.getElementById('deleteLoadingOverlay');
+           if (overlay) overlay.remove();
+                console.error('Request timeout after 30 seconds');
+              alert('Error: Request timeout. Please try again later.');
+ }, 30000);
+   
+     fetch('@Url.Action("DeleteUser", "Admin")', {
+      method: 'POST',
+          body: formData
+            })
+            .then(response => {
+          clearTimeout(timeoutId);
+   console.log('Response status:', response.status);
+         
+                if (!response.ok) {
+throw new Error('HTTP error! status: ' + response.status);
+           }
+   return response.json();
+   })
+    .then(data => {
+        console.log('Response data:', data);
+        
+        var overlay = document.getElementById('deleteLoadingOverlay');
+          if (overlay) {
+     overlay.remove();
+                console.log('Loading overlay removed');
+        }
+  
+    if (data.success) {
+       alert(data.message);
+        console.log('Delete successful, reloading page...');
+   location.reload();
+      } else {
+        console.error('Delete failed:', data.message);
+     alert('Error: ' + data.message);
+   }
+            })
+  .catch(error => {
+           clearTimeout(timeoutId);
+      console.error('Fetch error:', error);
+   
+     var overlay = document.getElementById('deleteLoadingOverlay');
+            if (overlay) {
+          overlay.remove();
+         console.log('Loading overlay removed after error');
+  }
+       
+                alert('An error occurred while deleting the account: ' + error.message + '\n\nPlease open Console (F12) for details.');
+   });
+        } else {
+   console.log('Delete cancelled by user');
+        }
+    }
+</script>
+
+@Html.AntiForgeryToken()
+}

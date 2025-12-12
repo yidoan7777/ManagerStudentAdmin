@@ -1,0 +1,208 @@
+﻿@model ManagerStudentAdmin.Models.OnlineTest
+@{
+    ViewData["Title"] = "Take Test";
+    var student = ViewBag.Student as ManagerStudentAdmin.Models.Student;
+    var now = ViewBag.Now as DateTime?;
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="fas fa-pen"></i> @Model.Title</h2>
+        <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+   <li class="breadcrumb-item"><a asp-action="MyTests">Tests</a></li>
+       <li class="breadcrumb-item active">Take Test</li>
+          </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-9">
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+      <h5 class="mb-0">Test Information</h5>
+            </div>
+            <div class="card-body">
+     <div class="row">
+              <div class="col-md-6">
+     <p><strong>Course:</strong> @Model.CourseClass?.Course?.CourseName</p>
+          <p><strong>Type:</strong> 
+             <span class="badge bg-info">
+        @(Model.TestType == "Quiz" ? "Quiz" : 
+     Model.TestType == "Assignment" ? "Assignment" : "Exam")
+     </span>
+      </p>
+           </div>
+       <div class="col-md-6">
+      <p><strong>Time:</strong> @Model.StartTime.ToString("dd/MM/yyyy HH:mm") - @Model.EndTime.ToString("dd/MM/yyyy HH:mm")</p>
+         @if (Model.TestType == "Exam")
+        {
+        <p><strong>Duration:</strong> <span class="text-danger">@Model.DurationMinutes minutes</span></p>
+            }
+      </div>
+        </div>
+       
+       @if (!string.IsNullOrEmpty(Model.Description))
+  {
+      <div class="alert alert-info">
+                <strong>Description:</strong> @Model.Description
+          </div>
+       }
+
+              @if (Model.TestType == "Assignment")
+      {
+           <div class="alert alert-warning">
+   <i class="fas fa-info-circle"></i>
+     <strong>Note:</strong> This is an assignment. Please upload your file to submit.
+      </div>
+             }
+        </div>
+   </div>
+
+   <form asp-action="SubmitTest" method="post" enctype="multipart/form-data" id="testForm">
+            <input type="hidden" name="testId" value="@Model.TestId" />
+        @Html.AntiForgeryToken()
+
+      @if (Model.TestType == "Quiz" || Model.TestType == "Exam")
+  {
+     @if (Model.Questions != null && Model.Questions.Any())
+   {
+       int questionNumber = 1;
+     foreach (var question in Model.Questions.GroupBy(q => q.QuestionId).Select(g => g.First()).OrderBy(q => q.OrderNumber).ThenBy(q => q.QuestionId))
+   {
+                <div class="card shadow mb-3">
+ <div class="card-header bg-light">
+            <strong>Question @questionNumber</strong>@if (Model.TestType != "Quiz") { <text>(@question.Points points)</text> }
+        </div>
+           <div class="card-body">
+                 <p class="mb-3"><strong>@question.QuestionText</strong></p>
+ 
+            @if (question.QuestionType == "Essay")
+            {
+                <div class="mb-3">
+                    <label for="essay_@question.QuestionId" class="form-label">Your Answer:</label>
+                    <textarea class="form-control" 
+                              name="answers[@question.QuestionId]" 
+                              id="essay_@question.QuestionId" 
+                              rows="5" 
+                              required 
+                              placeholder="Enter your answer..."></textarea>
+                </div>
+            }
+            else
+            {
+                <div class="form-check mb-2">
+           <input class="form-check-input" type="radio" 
+              name="answers[@question.QuestionId]" 
+      value="A" 
+     id="q@(question.QuestionId)_A" 
+       required>
+      <label class="form-check-label" for="q@(question.QuestionId)_A">
+       <strong>A.</strong> @question.OptionA
+          </label>
+</div>
+           
+     <div class="form-check mb-2">
+      <input class="form-check-input" type="radio" 
+    name="answers[@question.QuestionId]" 
+            value="B" 
+id="q@(question.QuestionId)_B" 
+       required>
+       <label class="form-check-label" for="q@(question.QuestionId)_B">
+            <strong>B.</strong> @question.OptionB
+           </label>
+                  </div>
+          
+            <div class="form-check mb-2">
+      <input class="form-check-input" type="radio" 
+           name="answers[@question.QuestionId]" 
+        value="C" 
+     id="q@(question.QuestionId)_C" 
+      required>
+                 <label class="form-check-label" for="q@(question.QuestionId)_C">
+        <strong>C.</strong> @question.OptionC
+          </label>
+      </div>
+     
+          <div class="form-check mb-2">
+                 <input class="form-check-input" type="radio" 
+              name="answers[@question.QuestionId]" 
+      value="D" 
+      id="q@(question.QuestionId)_D" 
+     required>
+           <label class="form-check-label" for="q@(question.QuestionId)_D">
+              <strong>D.</strong> @question.OptionD
+  </label>
+         </div>
+            }
+              </div>
+     </div>
+         questionNumber++;
+      }
+         }
+         }
+            else if (Model.TestType == "Assignment")
+      {
+         <div class="card shadow mb-3">
+     <div class="card-header bg-light">
+       <strong>Upload Submission</strong>
+</div>
+   <div class="card-body">
+         <div class="mb-3">
+       <label for="submissionFile" class="form-label">
+                 Select submission file <span class="text-danger">*</span>
+   </label>
+ <input type="file" class="form-control" id="submissionFile" 
+    name="submissionFile" required 
+      accept=".pdf,.doc,.docx,.zip,.rar">
+         <small class="text-muted">
+          Accepted: PDF, Word, ZIP, RAR. Maximum: 50MB
+            </small>
+           </div>
+   </div>
+         </div>
+       }
+
+  <div class="card shadow">
+<div class="card-body text-center">
+         <a asp-action="MyTests" class="btn btn-secondary btn-lg me-2">
+    <i class="fas fa-times"></i> Cancel
+        </a>
+           <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+           <i class="fas fa-paper-plane"></i> Submit
+   </button>
+ </div>
+ </div>
+        </form>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow sticky-top" style="top: 20px;">
+   <div class="card-header bg-info text-white">
+         <h6 class="mb-0"><i class="fas fa-info-circle"></i> Information</h6>
+   </div>
+            <div class="card-body">
+      <p><strong>Student:</strong><br/>@student?.User?.FullName</p>
+    <p><strong>Student Code:</strong><br/>@student?.StudentCode</p>
+   <hr/>
+   <p><strong>Total Questions:</strong><br/>@Model.Questions?.Count question@(Model.Questions?.Count != 1 ? "s" : "")</p>
+       </div>
+    </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Confirm before submitting
+         $('#testForm').submit(function(e) {
+           if (!confirm('Are you sure you want to submit? You cannot modify after submission!')) {
+          e.preventDefault();
+    return false;
+           }
+      });
+
+     });
+    </script>
+}

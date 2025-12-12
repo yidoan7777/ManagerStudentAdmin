@@ -1,0 +1,196 @@
+@model IEnumerable<ManagerStudentAdmin.Models.CourseClass>
+
+@{
+    ViewData["Title"] = "Course Class Management";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-chalkboard"></i> Course Class Management</h2>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add Course Class
+  </a>
+    </div>
+
+    <!-- Filter -->
+    <div class="card mb-3">
+        <div class="card-body">
+      <form method="get" class="row g-3">
+                <div class="col-md-4">
+     <label class="form-label">Semester</label>
+          <select name="semesterId" class="form-select" onchange="this.form.submit()">
+        <option value="">-- All Semesters --</option>
+    @foreach (var semester in ViewBag.Semesters)
+     {
+      var selected = ViewBag.SelectedSemesterId == semester.SemesterId ? "selected" : "";
+    <option value="@semester.SemesterId" selected="@selected">
+         @semester.SemesterName (@semester.StartDate.ToString("dd/MM/yyyy") - @semester.EndDate.ToString("dd/MM/yyyy"))
+   </option>
+       }
+      </select>
+     </div>
+       </form>
+        </div>
+    </div>
+
+<div class="card">
+<div class="card-body">
+            @if (Model.Any())
+            {
+        <div class="table-responsive">
+<table class="table table-hover">
+       <thead>
+       <tr>
+ <th>Course Code</th>
+  <th>Course Name</th>
+         <th>Class</th>
+           <th>Semester</th>
+          <th>Instructor</th>
+                <th>Schedule</th>
+            <th>Room</th>
+                  <th>Status</th>
+  <th>Actions</th>
+   </tr>
+  </thead>
+  <tbody>
+    @foreach (var item in Model)
+       {
+       <tr>
+         <td>
+             <strong>@item.Course?.CourseCode</strong>
+            </td>
+      <td>@item.Course?.CourseName</td>
+   <td>
+           <span class="badge bg-info">@item.Class?.ClassName</span>
+        <small class="text-muted d-block">@item.Class?.ClassName</small>
+      </td>
+   <td>
+      <span class="badge bg-secondary">@item.Semester?.SemesterName</span>
+       <small class="text-muted d-block">
+            @item.Semester?.StartDate.ToString("dd/MM/yyyy") - 
+   @item.Semester?.EndDate.ToString("dd/MM/yyyy")
+       </small>
+           </td>
+  <td>
+  @if (item.Teacher != null)
+  {
+         <div>
+           <i class="fas fa-chalkboard-teacher text-primary"></i>
+ @item.Teacher.User?.FullName
+             </div>
+             <small class="text-muted">@item.Teacher.TeacherCode</small>
+        }
+         else
+     {
+                 <span class="text-muted">Not assigned</span>
+       }
+      </td>
+    <td>
+          @if (!string.IsNullOrEmpty(item.Schedule))
+      {
+     <small>@item.Schedule</small>
+         }
+          else
+     {
+   <span class="text-muted">--</span>
+      }
+          </td>
+               <td>
+       @if (!string.IsNullOrEmpty(item.Room))
+             {
+      <span class="badge bg-light text-dark">
+      <i class="fas fa-door-open"></i> @item.Room
+          </span>
+      }
+           else
+            {
+  <span class="text-muted">--</span>
+        }
+             </td>
+      <td>
+    @if (item.IsActive)
+          {
+            <span class="badge bg-success">
+         <i class="fas fa-check-circle"></i> Active
+        </span>
+    }
+  else
+   {
+ <span class="badge bg-secondary">
+         <i class="fas fa-times-circle"></i> Inactive
+            </span>
+           }
+        </td>
+         <td>
+<div class="btn-group" role="group">
+        <a asp-action="Details" asp-route-id="@item.CourseClassId" class="btn btn-sm btn-info" title="Details">
+            <i class="fas fa-eye"></i>
+        </a>
+        <a asp-action="Edit" asp-route-id="@item.CourseClassId" class="btn btn-sm btn-warning" title="Edit">
+            <i class="fas fa-edit"></i>
+        </a>
+        <button type="button"
+                class="btn btn-sm btn-danger"
+                onclick="confirmDelete(@item.CourseClassId, '@item.Course?.CourseName - @item.Class?.ClassName')"
+                title="Delete">
+            <i class="fas fa-trash"></i>
+        </button>
+    </div>
+     </td>
+             </tr>
+         }
+     </tbody>
+       </table>
+</div>
+            }
+       else
+ {
+        <div class="alert alert-info">
+         <i class="fas fa-info-circle"></i> 
+   @if (ViewBag.SelectedSemesterId != null)
+              {
+           <text>No course classes in this semester.</text>
+           }
+          else
+          {
+      <text>No course classes yet. Please add a new course class!</text>
+                 }
+      </div>
+}
+        </div>
+    </div>
+</div>
+
+<form id="antiForgeryForm" method="post" style="display:none">
+    @Html.AntiForgeryToken()
+</form>
+
+@section Scripts {
+    <script>
+        function confirmDelete(id, name) {
+            if (!confirm(`Are you sure you want to delete course class "${name}"?\n\nNote: Can only be deleted if there is no grade or attendance data.`)) {
+                return;
+            }
+
+            const token = document.querySelector('#antiForgeryForm input[name="__RequestVerificationToken"]').value;
+
+            $.ajax({
+                url: '@Url.Action("Delete")',
+                type: 'POST',
+                data: {
+                    id: id,
+                    __RequestVerificationToken: token
+                },
+                success: function (response) {
+                    alert(response.message);
+                    if (response.success) {
+                        location.reload();
+                    }
+                },
+                error: function () {
+                    alert('An error occurred while deleting the course class');
+                }
+            });
+        }
+    </script>
+}

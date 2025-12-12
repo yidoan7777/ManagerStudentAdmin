@@ -1,0 +1,165 @@
+@model ManagerStudentAdmin.Models.Teacher
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="fas fa-user"></i> My Profile</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <!-- Avatar & Basic Info Card -->
+        <div class="card shadow text-center mb-4">
+            <div class="card-body">
+                <div class="mb-3">
+                    @if (!string.IsNullOrEmpty(Model.User?.Avatar))
+                    {
+                        <img src="@Model.User.Avatar" alt="Avatar" class="rounded-circle img-thumbnail" 
+                             style="width: 150px; height: 150px; object-fit: cover;">
+                    }
+                    else
+                    {
+                        <img src="https://ui-avatars.com/api/?name=@Uri.EscapeDataString(Model.User?.FullName ?? "User")&size=150&background=007bff&color=fff" 
+                             alt="Avatar" class="rounded-circle img-thumbnail" 
+                             style="width: 150px; height: 150px; object-fit: cover;">
+                    }
+                </div>
+                <h4 class="mb-1">@Model.User?.FullName</h4>
+                <p class="text-muted mb-1">@Model.TeacherCode</p>
+                <p class="text-muted">
+                    <i class="fas fa-envelope"></i> @Model.User?.Email
+                </p>
+                <hr/>
+                <div class="d-grid gap-2">
+                    <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-outline-warning">
+                        <i class="fas fa-key"></i> Change Password
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Card -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Status:</span>
+                    @if (Model.User?.IsApproved == true)
+                    {
+                        <span class="badge bg-success">Approved</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">Pending Approval</span>
+                    }
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Number of Classes:</span>
+                    <strong>@Model.Classes.Count()</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Hire Date:</span>
+                    <strong>@(Model.HireDate?.ToString("dd/MM/yyyy") ?? "Not available")</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <!-- Personal Information Card -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-address-card"></i> Personal Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Full Name:</strong></div>
+                    <div class="col-md-8">@Model.User?.FullName</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Teacher Code:</strong></div>
+                    <div class="col-md-8">@Model.TeacherCode</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Email:</strong></div>
+                    <div class="col-md-8">@Model.User?.Email</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Phone Number:</strong></div>
+                    <div class="col-md-8">@(Model.User?.PhoneNumber ?? "Not updated")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Province/City:</strong></div>
+                    <div class="col-md-8">@(Model.User?.Province ?? "Not updated")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Address:</strong></div>
+                    <div class="col-md-8">@(Model.User?.Address ?? "Not updated")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Academic Information Card -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-graduation-cap"></i> Professional Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Specialization:</strong></div>
+                    <div class="col-md-8">@(Model.Specialization ?? "Not available")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Degree:</strong></div>
+                    <div class="col-md-8">@(Model.Degree ?? "Not available")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Status:</strong></div>
+                    <div class="col-md-8">
+                        @if (Model.User?.IsApproved == true)
+                        {
+                            <span class="badge bg-success">Approved</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">Pending Approval</span>
+                        }
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Hire Date:</strong></div>
+                    <div class="col-md-8">@(Model.HireDate?.ToString("dd/MM/yyyy") ?? "Not available")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Classes Card -->
+        @if (Model.Classes.Any())
+        {
+            <div class="card shadow mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-users"></i> Homeroom Classes</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        @foreach (var classItem in Model.Classes)
+                        {
+                            <a asp-action="ClassDetails" asp-route-id="@classItem.ClassId" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">@classItem.ClassName</h6>
+                                    <small>Students: @classItem.Students.Count()</small>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+

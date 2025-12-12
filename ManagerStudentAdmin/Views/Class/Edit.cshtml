@@ -1,0 +1,167 @@
+@model ManagerStudentAdmin.Models.Class
+@using ManagerStudentAdmin.Models
+@{
+    ViewData["Title"] = "Edit Class";
+    
+    // Try multiple ways to get teachers
+    List<Teacher>? teachers = null;
+    
+    if (ViewBag.Teachers != null)
+    {
+        // Try direct cast first
+        teachers = ViewBag.Teachers as List<Teacher>;
+        
+        // If that fails, try IEnumerable cast
+        if (teachers == null && ViewBag.Teachers is IEnumerable<Teacher> teacherEnumerable)
+        {
+            teachers = teacherEnumerable.ToList();
+        }
+        
+        // If that fails, try dynamic
+        if (teachers == null)
+        {
+            try
+            {
+                var dynamicTeachers = ViewBag.Teachers as dynamic;
+                if (dynamicTeachers != null)
+                {
+                    teachers = new List<Teacher>();
+                    foreach (var item in (System.Collections.IEnumerable)ViewBag.Teachers)
+                    {
+                        if (item is Teacher teacher)
+                        {
+                            teachers.Add(teacher);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore errors
+            }
+        }
+    }
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="fas fa-edit"></i> Edit Class</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Class Management</a></li>
+                <li class="breadcrumb-item active">Edit</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="ClassId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ClassCode" class="form-label">Class Code</label>
+                    <input asp-for="ClassCode" class="form-control" />
+                    <span asp-validation-for="ClassCode" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ClassName" class="form-label">Class Name</label>
+                    <input asp-for="ClassName" class="form-control" />
+                    <span asp-validation-for="ClassName" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="CourseYear" class="form-label">Course Year</label>
+                    <input asp-for="CourseYear" type="number" class="form-control" min="2020" max="2030" />
+                    <span asp-validation-for="CourseYear" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <div class="form-check mt-4">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                        <label asp-for="IsActive" class="form-check-label">Class is active</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TeacherId" class="form-label fw-bold text-primary">
+                    <i class="fas fa-chalkboard-teacher"></i> Homeroom Teacher
+                </label>
+                <select asp-for="TeacherId" class="form-select" id="TeacherId">
+                    <option value="">-- Select Homeroom Teacher (optional) --</option>
+                    @if (teachers != null && teachers.Any())
+                    {
+                        @foreach (var teacher in teachers)
+                        {
+                            var displayName = !string.IsNullOrEmpty(teacher.User?.FullName) 
+                                ? $"{teacher.TeacherCode} - {teacher.User.FullName}"
+                                : teacher.TeacherCode;
+                            var isSelected = Model.TeacherId.HasValue && Model.TeacherId.Value == teacher.TeacherId;
+                            <option value="@teacher.TeacherId" selected="@(isSelected ? "selected" : null)">
+                                @displayName
+                            </option>
+                        }
+                    }
+                    else
+                    {
+                        <option value="" disabled>No teachers available</option>
+                    }
+                </select>
+                <span asp-validation-for="TeacherId" class="text-danger"></span>
+                <small class="text-muted d-block mt-1">
+                    <i class="fas fa-info-circle"></i> 
+                    <strong>Lưu ý:</strong> Giáo viên chủ nhiệm là tùy chọn. Nếu được chọn, giáo viên này sẽ được gán làm giảng viên mặc định cho các môn học của lớp (có thể thay đổi khi tạo lớp môn học cụ thể).
+                </small>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Update
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+<script>
+    // Ensure TeacherId dropdown handles empty value correctly
+    document.addEventListener('DOMContentLoaded', function() {
+        var teacherSelect = document.getElementById('TeacherId');
+        if (teacherSelect) {
+            // Set initial selected value correctly for nullable TeacherId
+            var currentTeacherId = @(Model.TeacherId.HasValue ? Model.TeacherId.Value : 0);
+            if (currentTeacherId > 0) {
+                teacherSelect.value = currentTeacherId.toString();
+            } else {
+                teacherSelect.value = '';
+            }
+            
+            // Ensure empty string option is properly set
+            teacherSelect.addEventListener('change', function() {
+                if (this.value === '' || this.value === null || this.value === '0') {
+                    this.value = '';
+                }
+            });
+            
+            // Log selected value for debugging
+            console.log('Teacher dropdown initialized with', teacherSelect.options.length, 'options');
+            console.log('Current selected TeacherId:', '@(Model.TeacherId.HasValue ? Model.TeacherId.Value.ToString() : "null")');
+            if (teacherSelect.options.length > 1) {
+                console.log('Teachers available:', Array.from(teacherSelect.options).slice(1).map(opt => opt.text).join(', '));
+            }
+        }
+    });
+</script>
+}

@@ -1,0 +1,256 @@
+@model ManagerStudentAdmin.Models.CourseClass
+@{
+    ViewData["Title"] = "Class Details";
+    var student = ViewBag.Student as ManagerStudentAdmin.Models.Student;
+    var registration = ViewBag.Registration as ManagerStudentAdmin.Models.CourseRegistration;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-info-circle"></i> Class Details</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a asp-action="MyRegistrations">Registered Classes</a></li>
+                    <li class="breadcrumb-item active">Class Details</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+                <i class="fas fa-book"></i> @Model.Course?.CourseName
+            </h4>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5 class="border-bottom pb-2 mb-3">
+                        <i class="fas fa-info-circle"></i> Course Information
+                    </h5>
+                    <dl class="row">
+                        <dt class="col-sm-4">Course Code:</dt>
+                        <dd class="col-sm-8"><strong>@Model.Course?.CourseCode</strong></dd>
+
+                        <dt class="col-sm-4">Course Name:</dt>
+                        <dd class="col-sm-8">@Model.Course?.CourseName</dd>
+
+                        <dt class="col-sm-4">Credits:</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge bg-primary">@Model.Course?.Credits Credits</span>
+                        </dd>
+
+                        <dt class="col-sm-4">Class:</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge bg-info">@Model.Class?.ClassName</span>
+                        </dd>
+
+                        <dt class="col-sm-4">Semester:</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge bg-secondary">@Model.Semester?.SemesterName</span>
+                            <small class="text-muted d-block">
+                                @Model.Semester?.StartDate.ToString("MM/dd/yyyy") - 
+                                @Model.Semester?.EndDate.ToString("MM/dd/yyyy")
+                            </small>
+                        </dd>
+                    </dl>
+                </div>
+
+                <div class="col-md-6">
+                    <h5 class="border-bottom pb-2 mb-3">
+                        <i class="fas fa-chalkboard-teacher"></i> Teaching Information
+                    </h5>
+                    <dl class="row">
+                        <dt class="col-sm-4">Lecturer:</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.Teacher != null)
+                            {
+                                <div>
+                                    <i class="fas fa-user-tie text-primary"></i>
+                                    <strong>@Model.Teacher.User?.FullName</strong>
+                                </div>
+                                <small class="text-muted">@Model.Teacher.TeacherCode</small>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not assigned</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Schedule:</dt>
+                        <dd class="col-sm-8">
+                            @if (!string.IsNullOrEmpty(Model.Schedule))
+                            {
+                                <span class="badge bg-light text-dark">
+                                    <i class="fas fa-clock"></i> @Model.Schedule
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not scheduled yet</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Classroom:</dt>
+                        <dd class="col-sm-8">
+                            @if (!string.IsNullOrEmpty(Model.Room))
+                            {
+                                <span class="badge bg-success">
+                                    <i class="fas fa-door-open"></i> @Model.Room
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not assigned</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Duration:</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.StartDate.HasValue && Model.EndDate.HasValue)
+                            {
+                                <small>
+                                    @Model.StartDate.Value.ToString("MM/dd/yyyy") - 
+                                    @Model.EndDate.Value.ToString("MM/dd/yyyy")
+                                </small>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not determined</span>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Registration Status:</dt>
+                        <dd class="col-sm-8">
+                            @if (registration != null)
+                            {
+                                @switch (registration.Status)
+                                {
+                                    case "Pending":
+                                    case "Đang chờ":
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                        break;
+                                    case "Approved":
+                                    case "Đã duyệt":
+                                        <span class="badge bg-success">Approved</span>
+                                        break;
+                                    case "Rejected":
+                                    case "Từ chối":
+                                        <span class="badge bg-danger">Rejected</span>
+                                        break;
+                                    case "Cancelled":
+                                    case "Đã hủy":
+                                        <span class="badge bg-secondary">Cancelled</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-info">@registration.Status</span>
+                                        break;
+                                }
+                                <small class="text-muted d-block">
+                                    Registration Date: @registration.RegistrationDate.ToString("MM/dd/yyyy HH:mm")
+                                </small>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-book fa-3x text-info mb-3"></i>
+                    <h5>Learning Materials</h5>
+                    <a asp-action="MyMaterials" asp-route-courseClassId="@Model.CourseClassId" class="btn btn-info">
+                        <i class="fas fa-book"></i> View Materials
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-clipboard-list fa-3x text-warning mb-3"></i>
+                    <h5>Exams</h5>
+                    <a asp-action="MyTests" asp-route-courseClassId="@Model.CourseClassId" class="btn btn-warning">
+                        <i class="fas fa-clipboard-list"></i> View Exams
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-star fa-3x text-success mb-3"></i>
+                    <h5>Scores</h5>
+                    <a asp-action="MyGrades" asp-route-courseId="@Model.CourseId" class="btn btn-success">
+                        <i class="fas fa-star"></i> View Scores
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Class Information -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-users"></i> Class Information
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Number of Registered Students:</strong> 
+                        <span class="badge bg-primary">@(ViewBag.RegistrationsCount ?? 0) student@((ViewBag.RegistrationsCount ?? 0) != 1 ? "s" : "")</span>
+                    </p>
+                    <p><strong>Total Documents:</strong> 
+                        <span class="badge bg-info">@Model.CourseMaterials?.Count() document@(Model.CourseMaterials?.Count() != 1 ? "s" : "")</span>
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Total Exams:</strong> 
+                        <span class="badge bg-warning">@Model.OnlineTests?.Count() exam@(Model.OnlineTests?.Count() != 1 ? "s" : "")</span>
+                    </p>
+                    <p><strong>Class Status:</strong> 
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle"></i> Active
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                <i class="fas fa-times-circle"></i> Inactive
+                            </span>
+                        }
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a asp-action="MyRegistrations" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Go Back
+        </a>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.2s ease-in-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+</style>
+

@@ -1,0 +1,166 @@
+﻿@model ManagerStudentAdmin.Models.Class
+@using ManagerStudentAdmin.Models
+@{
+    ViewData["Title"] = "Add Class";
+    
+    // Try multiple ways to get teachers
+    List<Teacher>? teachers = null;
+    
+    if (ViewBag.Teachers != null)
+    {
+        // Try direct cast first
+        teachers = ViewBag.Teachers as List<Teacher>;
+        
+        // If that fails, try IEnumerable cast
+        if (teachers == null && ViewBag.Teachers is IEnumerable<Teacher> teacherEnumerable)
+        {
+            teachers = teacherEnumerable.ToList();
+        }
+        
+        // If that fails, try dynamic
+        if (teachers == null)
+        {
+            try
+            {
+                var dynamicTeachers = ViewBag.Teachers as dynamic;
+                if (dynamicTeachers != null)
+                {
+                    teachers = new List<Teacher>();
+                    foreach (var item in (System.Collections.IEnumerable)ViewBag.Teachers)
+                    {
+                        if (item is Teacher teacher)
+                        {
+                            teachers.Add(teacher);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore errors
+            }
+        }
+    }
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+<h2><i class="fas fa-plus"></i> Add New Class</h2>
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+ <li class="breadcrumb-item"><a asp-action="Index">Class Management</a></li>
+          <li class="breadcrumb-item active">Add New</li>
+     </ol>
+     </nav>
+ </div>
+</div>
+
+<div class="card shadow">
+  <div class="card-body">
+        <form asp-action="Create" method="post">
+     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+      
+  <div class="row">
+     <div class="col-md-6 mb-3">
+       <label asp-for="ClassCode" class="form-label">Class Code</label>
+  <input asp-for="ClassCode" class="form-control" placeholder="E.g: CNTT01" />
+    <span asp-validation-for="ClassCode" class="text-danger"></span>
+      </div>
+
+ <div class="col-md-6 mb-3">
+  <label asp-for="ClassName" class="form-label">Class Name</label>
+    <input asp-for="ClassName" class="form-control" placeholder="E.g: Information Technology 01" />
+       <span asp-validation-for="ClassName" class="text-danger"></span>
+    </div>
+   </div>
+
+    <div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="CourseYear" class="form-label">Course Year</label>
+       <input asp-for="CourseYear" type="number" class="form-control" min="2020" max="2030" placeholder="E.g: 2024" />
+     <span asp-validation-for="CourseYear" class="text-danger"></span>
+</div>
+
+ <div class="col-md-6 mb-3">
+      <div class="form-check mt-4">
+ <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+      <label asp-for="IsActive" class="form-check-label">Class is active</label>
+     </div>
+        </div>
+</div>
+
+  <div class="mb-3">
+   <label asp-for="TeacherId" class="form-label fw-bold text-primary">
+    <i class="fas fa-chalkboard-teacher"></i> Homeroom Teacher
+        </label>
+       @* Debug info *@
+       @if (ViewBag.Teachers == null)
+       {
+           <div class="alert alert-warning">DEBUG: ViewBag.Teachers is NULL</div>
+       }
+       else
+       {
+           <div class="alert alert-info small">DEBUG: ViewBag.Teachers type: @ViewBag.Teachers.GetType().Name, Count: @((ViewBag.Teachers as System.Collections.IEnumerable)?.Cast<object>().Count() ?? 0)</div>
+       }
+       <select asp-for="TeacherId" class="form-select" id="TeacherId">
+         <option value="">-- Select Homeroom Teacher (optional) --</option>
+  @if (teachers != null && teachers.Any())
+   {
+        @foreach (var teacher in teachers)
+      {
+          var displayName = !string.IsNullOrEmpty(teacher.User?.FullName) 
+              ? $"{teacher.TeacherCode} - {teacher.User.FullName}"
+              : teacher.TeacherCode;
+   <option value="@teacher.TeacherId">@displayName</option>
+    }
+   }
+   else
+   {
+       <option value="" disabled>No teachers available (teachers is null or empty)</option>
+   }
+            </select>
+        <span asp-validation-for="TeacherId" class="text-danger"></span>
+        <small class="text-muted d-block mt-1">
+            <i class="fas fa-info-circle"></i> 
+            <strong>Lưu ý:</strong> Giáo viên chủ nhiệm là tùy chọn. Nếu được chọn, giáo viên này sẽ được gán làm giảng viên mặc định cho các môn học của lớp (có thể thay đổi khi tạo lớp môn học cụ thể).
+        </small>
+    </div>
+
+   <div class="d-flex justify-content-between mt-4">
+  <a asp-action="Index" class="btn btn-secondary">
+    <i class="fas fa-arrow-left"></i> Back
+         </a>
+         <button type="submit" class="btn btn-primary">
+    <i class="fas fa-save"></i> Save Class
+    </button>
+</div>
+     </form>
+</div>
+</div>
+
+@section Scripts {
+@{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+<script>
+    // Ensure TeacherId dropdown handles empty value correctly
+    document.addEventListener('DOMContentLoaded', function() {
+        var teacherSelect = document.getElementById('TeacherId');
+        if (teacherSelect) {
+            // Ensure empty string option is properly set
+            teacherSelect.addEventListener('change', function() {
+                if (this.value === '' || this.value === null || this.value === '0') {
+                    this.value = '';
+                }
+            });
+            
+            // Log selected value for debugging
+            console.log('Teacher dropdown initialized with', teacherSelect.options.length, 'options');
+            console.log('ViewBag.Teachers count:', @(teachers?.Count ?? 0));
+            if (teacherSelect.options.length > 1) {
+                console.log('Teachers available:', Array.from(teacherSelect.options).slice(1).map(opt => opt.text).join(', '));
+            } else {
+                console.warn('No teachers found in dropdown! ViewBag.Teachers:', @(teachers != null ? "not null" : "null"));
+            }
+        }
+    });
+</script>
+}

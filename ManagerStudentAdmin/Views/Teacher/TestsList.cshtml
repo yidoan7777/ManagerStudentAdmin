@@ -1,0 +1,137 @@
+﻿@model IEnumerable<ManagerStudentAdmin.Models.OnlineTest>
+
+@{
+    ViewData["Title"] = "Tests";
+}
+
+<div class="row mb-4">
+    <div class="col-md-12">
+  <div class="card shadow-sm">
+     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+   <h4 class="mb-0">
+<i class="fas fa-tasks"></i> Online Tests
+      </h4>
+   <a asp-controller="Teacher" asp-action="SelectClassForTest" class="btn btn-light btn-sm">
+       <i class="fas fa-plus"></i> Create New Test
+      </a>
+    </div>
+   <div class="card-body">
+@if (Model.Any())
+   {
+   <div class="table-responsive">
+    <table class="table table-hover">
+  <thead class="table-light">
+         <tr>
+    <th>Title</th>
+       <th>Subject</th>
+  <th>Class</th>
+    <th>Time</th>
+ <th>Duration</th>
+       <th>Questions</th>
+<th>Submissions</th>
+    <th>Status</th>
+     <th>Actions</th>
+        </tr>
+    </thead>
+        <tbody>
+@foreach (var test in Model)
+  {
+   <tr>
+    <td>
+    <strong>@test.Title</strong>
+ @if (!string.IsNullOrEmpty(test.Description))
+      {
+       <br />
+<small class="text-muted">@test.Description</small>
+         }
+     </td>
+ <td>@test.CourseClass?.Course?.CourseName</td>
+       <td>@test.CourseClass?.Class?.ClassName</td>
+  <td>
+  <small>
+      <strong>Start:</strong> @test.StartTime.ToString("MM/dd/yyyy HH:mm")<br />
+   <strong>End:</strong> @test.EndTime.ToString("MM/dd/yyyy HH:mm")
+        </small>
+       </td>
+  <td>@test.DurationMinutes minutes</td>
+   <td><span class="badge bg-info">@test.Questions.Count @(test.Questions.Count == 1 ? "question" : "questions")</span></td>
+  <td><span class="badge bg-success">@test.Submissions.Count @(test.Submissions.Count == 1 ? "submission" : "submissions")</span></td>
+     <td>
+ @if (test.IsPublished)
+  {
+    <span class="badge bg-success">Published</span>
+       }
+   else
+  {
+     <span class="badge bg-warning">Draft</span>
+     }
+       </td>
+      <td>
+     <div class="btn-group" role="group">
+    @if (test.Submissions.Any())
+     {
+    <a asp-action="TestSubmissions" asp-route-id="@test.TestId" class="btn btn-sm btn-success" title="View Submissions">
+<i class="fas fa-list"></i> View Submissions
+    </a>
+        }
+    <a asp-action="EditTest" asp-route-id="@test.TestId" class="btn btn-sm btn-warning" title="Edit">
+   <i class="fas fa-edit"></i>
+       </a>
+<button class="btn btn-sm btn-danger" onclick="deleteTest(@test.TestId)" title="Delete">
+       <i class="fas fa-trash"></i>
+              </button>
+     </div>
+ </td>
+ </tr>
+     }
+   </tbody>
+     </table>
+</div>
+     }
+   else
+  {
+      <div class="alert alert-info text-center">
+     <i class="fas fa-info-circle"></i> No tests yet.
+    <br /><br />
+  <a asp-controller="Teacher" asp-action="SelectClassForTest" class="btn btn-primary">
+    <i class="fas fa-plus-circle"></i> Select Class to Create Test
+   </a>
+   </div>
+   }
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- Anti-forgery token for AJAX -->
+<form id="antiforgeryForm">
+@Html.AntiForgeryToken()
+</form>
+
+@section Scripts {
+    <script>
+   function deleteTest(id) {
+    if (confirm('Are you sure you want to delete this test?')) {
+      $.ajax({
+url: '@Url.Action("DeleteTest", "Teacher")',
+    type: 'POST',
+    data: {
+ id: id,
+__RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+ },
+     success: function(result) {
+   if (result.success) {
+      alert(result.message);
+        location.reload();
+     } else {
+    alert(result.message);
+ }
+   },
+     error: function() {
+    alert('An error occurred!');
+ }
+      });
+  }
+}
+    </script>
+}

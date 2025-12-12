@@ -1,0 +1,227 @@
+﻿@model ManagerStudentAdmin.Models.CourseClass
+@{
+ ViewData["Title"] = "Student List";
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+        <h2><i class="fas fa-users"></i> Student List</h2>
+  <nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a asp-action="Index">Home</a></li>
+     <li class="breadcrumb-item"><a asp-action="MyCourses">My Courses</a></li>
+<li class="breadcrumb-item active">Student List</li>
+  </ol>
+  </nav>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-action="MyCourses" class="btn btn-secondary">
+ <i class="fas fa-arrow-left"></i> Back
+  </a>
+    </div>
+</div>
+
+<!-- Course Class Information -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-primary text-white">
+  <h5 class="mb-0"><i class="fas fa-info-circle"></i> Course Class Information</h5>
+    </div>
+    <div class="card-body">
+ <div class="row">
+   <div class="col-md-6">
+       <table class="table table-borderless">
+    <tr>
+       <td width="40%"><strong>Course:</strong></td>
+           <td>@Model.Course?.CourseName</td>
+</tr>
+      <tr>
+    <td><strong>Course Code:</strong></td>
+   <td>@Model.Course?.CourseCode</td>
+  </tr>
+<tr>
+     <td><strong>Class:</strong></td>
+        <td>@Model.Class?.ClassName</td>
+  </tr>
+    </table>
+      </div>
+  <div class="col-md-6">
+           <table class="table table-borderless">
+   <tr>
+      <td width="40%"><strong>Semester:</strong></td>
+        <td>@Model.Semester?.SemesterName</td>
+  </tr>
+     <tr>
+        <td><strong>Schedule:</strong></td>
+  <td>@(Model.Schedule ?? "Not scheduled yet")</td>
+     </tr>
+      <tr>
+      <td><strong>Room:</strong></td>
+       <td>@(Model.Room ?? "Not assigned")</td>
+    </tr>
+      </table>
+      </div>
+   </div>
+  
+  <!-- Management Functions -->
+<hr />
+        <div class="row mt-3">
+   <div class="col-12">
+     <h6 class="text-muted mb-3"><i class="fas fa-th-large"></i> Management Functions</h6>
+          <div class="btn-group-vertical w-100" role="group">
+      <a asp-action="CourseMaterials" asp-route-id="@Model.CourseClassId" class="btn btn-outline-primary text-start">
+     <i class="fas fa-file-alt"></i> Course Materials
+  </a>
+  <a asp-action="OnlineTests" asp-route-id="@Model.CourseClassId" class="btn btn-outline-info text-start">
+          <i class="fas fa-clipboard-list"></i> Tests
+         </a>
+            <a asp-action="Attendance" asp-route-id="@Model.CourseClassId" class="btn btn-outline-success text-start">
+     <i class="fas fa-check-circle"></i> Attendance
+       </a>
+      <a asp-action="ManageGrades" asp-route-id="@Model.CourseClassId" class="btn btn-outline-warning text-start">
+   <i class="fas fa-star"></i> Grade Management
+    </a>
+   </div>
+ </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student List -->
+<div class="card shadow">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+     <h5 class="mb-0"><i class="fas fa-user-graduate"></i> Student List</h5>
+        <span class="badge bg-light text-dark">
+   Total: @(Model.Class?.Students?.Count ?? 0) student@(Model.Class?.Students?.Count != 1 ? "s" : "")
+   </span>
+    </div>
+    <div class="card-body">
+   @if (Model.Class?.Students != null && Model.Class.Students.Any())
+        {
+  <div class="table-responsive">
+      <table class="table table-hover table-striped">
+    <thead class="table-light">
+   <tr>
+    <th>#</th>
+     <th>Student Code</th>
+    <th>Full Name</th>
+ <th>Email</th>
+    <th>Phone Number</th>
+   <th>Gender</th>
+     <th class="text-center">Status</th>
+  </tr>
+      </thead>
+       <tbody>
+  @{
+      int index = 1;
+      }
+       @foreach (var student in Model.Class.Students.OrderBy(s => s.StudentCode))
+      {
+         <tr>
+     <td>@index</td>
+     <td><strong>@student.StudentCode</strong></td>
+       <td>
+  <i class="fas fa-user text-primary"></i>
+      @student.User?.FullName
+   </td>
+  <td>
+       <i class="fas fa-envelope text-muted"></i>
+        @student.User?.Email
+        </td>
+     <td>
+    @if (!string.IsNullOrEmpty(student.User?.PhoneNumber))
+        {
+   <i class="fas fa-phone text-muted"></i>
+   @student.User.PhoneNumber
+  }
+        else
+   {
+  <span class="text-muted">Not available</span>
+  }
+   </td>
+     <td>
+       @if (!string.IsNullOrEmpty(student.Gender))
+        {
+    if (student.Gender == "Nam" || student.Gender == "Male")
+       {
+     <i class="fas fa-mars text-primary"></i> <span>Male</span>
+       }
+      else if (student.Gender == "Nữ" || student.Gender == "Female")
+      {
+    <i class="fas fa-venus text-danger"></i> <span>Female</span>
+   }
+   else
+   {
+    <i class="fas fa-genderless text-secondary"></i> @student.Gender
+   }
+     }
+  else
+  {
+            <span class="text-muted">-</span>
+     }
+     </td>
+     <td class="text-center">
+    @{
+        var displayStatus = student.Status;
+        // Convert Vietnamese status to English
+        if (displayStatus == "Đang học")
+        {
+            displayStatus = "Active";
+        }
+        else if (displayStatus == "Tạm nghỉ")
+        {
+            displayStatus = "Suspended";
+        }
+    }
+    @if (displayStatus == "Active")
+   {
+         <span class="badge bg-success">
+        <i class="fas fa-check-circle"></i> @displayStatus
+        </span>
+        }
+     else if (displayStatus == "Suspended")
+       {
+     <span class="badge bg-warning">
+    <i class="fas fa-pause-circle"></i> @displayStatus
+       </span>
+        }
+       else
+     {
+    <span class="badge bg-secondary">@displayStatus</span>
+  }
+   </td>
+     </tr>
+      index++;
+    }
+          </tbody>
+   </table>
+  </div>
+
+   <!-- Export List -->
+ <div class="mt-3">
+      <button class="btn btn-primary" onclick="window.print()">
+      <i class="fas fa-print"></i> Print List
+     </button>
+      <button class="btn btn-success">
+        <i class="fas fa-file-excel"></i> Export Excel
+</button>
+     </div>
+    }
+        else
+        {
+   <div class="alert alert-warning text-center">
+      <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+<h5>No Students Yet</h5>
+     <p>This class has no students.</p>
+</div>
+        }
+  </div>
+</div>
+
+@section Scripts {
+<style>
+    @@media print {
+        .btn, .breadcrumb, nav, .card-header { display: none; }
+   .card { border: none; box-shadow: none; }
+ }
+</style>
+}

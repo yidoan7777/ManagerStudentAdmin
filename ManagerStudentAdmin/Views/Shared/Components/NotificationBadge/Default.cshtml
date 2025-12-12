@@ -1,0 +1,74 @@
+﻿@model ManagerStudentAdmin.ViewComponents.NotificationBadgeViewModel
+
+<div class="dropdown">
+    <button class="btn btn-link position-relative text-decoration-none" type="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+ <i class="fas fa-bell fa-lg text-muted"></i>
+        @if (Model.UnreadCount > 0)
+  {
+      <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+       @Model.UnreadCount
+  </span>
+        }
+ </button>
+    <div class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown" style="width: 350px; max-height: 400px; overflow-y: auto;">
+        <div class="dropdown-header d-flex justify-content-between align-items-center">
+      <h6 class="mb-0">Notifications</h6>
+            @if (Model.UnreadCount > 0)
+    {
+       <form asp-controller="Notification" asp-action="MarkAllAsRead" method="post" class="d-inline">
+   <button type="submit" class="btn btn-link btn-sm text-decoration-none p-0">Mark All as Read</button>
+   </form>
+}
+   </div>
+        <div class="dropdown-divider"></div>
+   
+@if (Model.Notifications != null && Model.Notifications.Any())
+     {
+      foreach (var notification in Model.Notifications)
+ {
+     var bgClass = notification.IsRead ? "" : "bg-light";
+       var iconClass = notification.Type switch
+    {
+    "Success" => "fa-check-circle text-success",
+  "Warning" => "fa-exclamation-triangle text-warning",
+   "Error" => "fa-times-circle text-danger",
+       _ => "fa-info-circle text-primary"
+     };
+
+     <a href="@(notification.Link ?? "#")" class="dropdown-item @bgClass" style="white-space: normal;">
+        <div class="d-flex">
+ <div class="flex-shrink-0 me-2">
+  <i class="fas @iconClass"></i>
+         </div>
+       <div class="flex-grow-1">
+<strong class="d-block">@notification.Title</strong>
+  <small class="text-muted d-block">@notification.Message</small>
+<small class="text-muted">@notification.CreatedDate.ToString("dd/MM/yyyy HH:mm")</small>
+       </div>
+ </div>
+    </a>
+    <div class="dropdown-divider"></div>
+   }
+  }
+   else
+  {
+    <div class="dropdown-item text-center text-muted">
+      No new notifications
+ </div>
+    }
+
+        <a asp-controller="Notification" asp-action="Index" class="dropdown-item text-center text-primary">
+<i class="fas fa-list"></i> View All Notifications
+   </a>
+    </div>
+</div>
+
+<style>
+    .notification-dropdown .dropdown-item {
+        padding: 10px 15px;
+    }
+
+    .notification-dropdown .dropdown-item:hover {
+     background-color: #f8f9fa;
+    }
+</style>

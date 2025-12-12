@@ -1,0 +1,351 @@
+﻿@{
+    ViewData["Title"] = "Student Home";
+    var student = ViewBag.Student as ManagerStudentAdmin.Models.Student;
+    var totalCourses = ViewBag.TotalCourses as int? ?? 0;
+    var totalCredits = ViewBag.TotalCredits as int? ?? 0;
+    var currentSemesterCourses = ViewBag.CurrentSemesterCourses as int? ?? 0;
+    var gpa = ViewBag.GPA as decimal? ?? 0;
+    var upcomingTests = ViewBag.UpcomingTests as List<ManagerStudentAdmin.Models.OnlineTest> ?? new List<ManagerStudentAdmin.Models.OnlineTest>();
+    var recentMaterials = ViewBag.RecentMaterials as List<ManagerStudentAdmin.Models.CourseMaterial> ?? new List<ManagerStudentAdmin.Models.CourseMaterial>();
+    var recentNotifications = ViewBag.RecentNotifications as List<ManagerStudentAdmin.Models.Notification> ?? new List<ManagerStudentAdmin.Models.Notification>();
+    var todaySchedule = ViewBag.TodaySchedule as List<ManagerStudentAdmin.Models.CourseClass> ?? new List<ManagerStudentAdmin.Models.CourseClass>();
+    var now = ViewBag.Now as DateTime? ?? DateTime.Now;
+}
+
+<!-- Welcome Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex align-items-center">
+            <div class="me-3">
+                <i class="fas fa-graduation-cap fa-3x text-primary"></i>
+            </div>
+            <div>
+                <h2 class="mb-0 fw-bold">Welcome, @(student?.User?.FullName ?? "Student")</h2>
+                <p class="text-muted mb-0">Have a productive day of learning!</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-0 h-100" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="card-body text-white text-center">
+                <i class="fas fa-book fa-2x mb-2 opacity-75"></i>
+                <h6 class="mb-1 text-white-50 small text-uppercase">Active Courses</h6>
+                <h3 class="mb-0 fw-bold">@totalCourses</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-0 h-100" style="background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%);">
+            <div class="card-body text-white text-center">
+                <i class="fas fa-graduation-cap fa-2x mb-2 opacity-75"></i>
+                <h6 class="mb-1 text-white-50 small text-uppercase">Total Credits</h6>
+                <h3 class="mb-0 fw-bold">@totalCredits</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-0 h-100" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <div class="card-body text-white text-center">
+                <i class="fas fa-star fa-2x mb-2 opacity-75"></i>
+                <h6 class="mb-1 text-white-50 small text-uppercase">GPA</h6>
+                <h3 class="mb-0 fw-bold">@gpa</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-0 h-100" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <div class="card-body text-white text-center">
+                <i class="fas fa-calendar-check fa-2x mb-2 opacity-75"></i>
+                <h6 class="mb-1 text-white-50 small text-uppercase">Current Semester</h6>
+                <h3 class="mb-0 fw-bold">@currentSemesterCourses</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="row">
+    <!-- Bài kiểm tra sắp tới -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-warning text-white border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-clipboard-list me-2"></i> Upcoming Tests
+                </h5>
+                <a asp-action="MyCourses" class="text-white small">
+                    View All <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                @if (upcomingTests.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var test in upcomingTests)
+                        {
+                            var submission = test.Submissions.FirstOrDefault();
+                            var timeUntil = test.StartTime - now;
+                            <div class="list-group-item border-0 px-0">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1">
+                                            <i class="fas fa-file-alt text-warning"></i> @test.Title
+                                            @if (submission != null)
+                                            {
+                                                <span class="badge bg-success ms-2">Submitted</span>
+                                            }
+                                        </h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-book"></i> @test.CourseClass?.Course?.CourseName<br>
+                                            <i class="fas fa-calendar-alt"></i> @test.StartTime.ToString("dd/MM/yyyy HH:mm")
+                                            @if (timeUntil.TotalDays < 1)
+                                            {
+                                                <span class="badge bg-danger ms-2">Coming Soon</span>
+                                            }
+                                        </small>
+                                    </div>
+                                    @if (submission == null && now >= test.StartTime && now <= test.EndTime)
+                                    {
+                                        <a asp-action="TakeTest" asp-route-id="@test.TestId" class="btn btn-sm btn-warning">
+                                            <i class="fas fa-play"></i> Take Test
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-calendar-check fa-2x mb-2"></i>
+                        <p class="mb-0">No upcoming tests</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Tài liệu mới -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-info text-white border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-book me-2"></i> New Materials
+                </h5>
+                <a asp-action="MyCourses" class="text-white small">
+                    View All <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                @if (recentMaterials.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var material in recentMaterials)
+                        {
+                            <div class="list-group-item border-0 px-0">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1">
+                                            <i class="fas fa-file text-info"></i> @material.MaterialName
+                                        </h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-book"></i> @material.CourseClass?.Course?.CourseName<br>
+                                            <i class="fas fa-calendar"></i> @material.UploadDate.ToString("dd/MM/yyyy HH:mm")
+                                        </small>
+                                    </div>
+                                    <a href="@material.FilePath" target="_blank" class="btn btn-sm btn-info" onclick="trackDownload(@material.MaterialId)">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-folder-open fa-2x mb-2"></i>
+                        <p class="mb-0">No new materials</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Thông báo mới -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-primary text-white border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-bell me-2"></i> New Notifications
+                </h5>
+                <a asp-controller="Notification" asp-action="Index" class="text-white small">
+                    View All <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                @if (recentNotifications.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var notification in recentNotifications)
+                        {
+                            <div class="list-group-item border-0 px-0">
+                                <h6 class="mb-1">
+                                    <i class="fas fa-info-circle text-primary"></i> @notification.Title
+                                </h6>
+                                <p class="mb-1 small">@(notification.Message.Length > 100 ? notification.Message.Substring(0, 100) + "..." : notification.Message)</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar"></i> @notification.CreatedDate.ToString("dd/MM/yyyy HH:mm")
+                                </small>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-bell-slash fa-2x mb-2"></i>
+                        <p class="mb-0">No new notifications</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Lịch học hôm nay -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-success text-white border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar-day me-2"></i> Today's Schedule
+                </h5>
+                <a asp-action="MySchedule" class="text-white small">
+                    View Schedule <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                @if (todaySchedule.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var course in todaySchedule)
+                        {
+                            <div class="list-group-item border-0 px-0">
+                                <h6 class="mb-1">
+                                    <i class="fas fa-book text-success"></i> @course.Course?.CourseName
+                                </h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock"></i> @course.Schedule<br>
+                                    @if (!string.IsNullOrEmpty(course.Room))
+                                    {
+                                        <text><i class="fas fa-door-open"></i> Room: @course.Room</text>
+                                    }
+                                </small>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-calendar-times fa-2x mb-2"></i>
+                        <p class="mb-0">No classes scheduled for today</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Quick Access -->
+    <div class="col-12 mb-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-secondary text-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i> Quick Access
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-3 col-sm-6">
+                        <a asp-action="MyCourses" class="btn btn-outline-primary w-100 text-start">
+                            <i class="fas fa-book me-2"></i> My Courses
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a asp-action="MySchedule" class="btn btn-outline-success w-100 text-start">
+                            <i class="fas fa-calendar me-2"></i> Schedule
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a asp-action="RegisterCourses" class="btn btn-outline-info w-100 text-start">
+                            <i class="fas fa-book-reader me-2"></i> Register Classes
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a asp-action="MyRegistrations" class="btn btn-outline-warning w-100 text-start">
+                            <i class="fas fa-list-check me-2"></i> My Registrations
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function trackDownload(materialId) {
+            $.ajax({
+                url: '@Url.Action("DownloadMaterial", "Student")',
+                type: 'POST',
+                data: {
+                    id: materialId,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                }
+            });
+        }
+    </script>
+}
+
+<!-- Hidden token for AJAX -->
+<form>
+    @Html.AntiForgeryToken()
+</form>
+
+<style>
+    .card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    .btn {
+        transition: all 0.2s ease-in-out;
+    }
+    
+    .btn:hover {
+        transform: translateX(5px);
+    }
+    
+    .card-header {
+        border-radius: 0.375rem 0.375rem 0 0 !important;
+    }
+    
+    .list-group-item {
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .list-group-item:last-child {
+        border-bottom: none;
+    }
+</style>

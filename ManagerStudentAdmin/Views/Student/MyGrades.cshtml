@@ -1,0 +1,210 @@
+﻿@model List<ManagerStudentAdmin.Models.Grade>
+@{
+    ViewData["Title"] = "View Grades";
+    var classes = ViewBag.Classes as List<ManagerStudentAdmin.Models.Class>;
+    var semesters = ViewBag.Semesters as List<ManagerStudentAdmin.Models.Semester>;
+    var courses = ViewBag.Courses as List<ManagerStudentAdmin.Models.Course>;
+    var gpa = ViewBag.GPA;
+    var selectedClassId = ViewBag.SelectedClassId;
+    var selectedSemesterId = ViewBag.SelectedSemesterId;
+    var selectedCourseId = ViewBag.SelectedCourseId;
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+        <h2><i class="fas fa-star"></i> Study Results</h2>
+     <p class="text-muted">View grades for courses by class and semester</p>
+    </div>
+    <div class="col-md-4">
+   <div class="card bg-primary text-white shadow">
+            <div class="card-body text-center">
+     <h6 class="mb-0">GPA Score</h6>
+         <h2 class="mb-0 mt-2">@gpa</h2>
+          <small>@(Model?.Count ?? 0) course@(Model?.Count != 1 ? "s" : "")</small>
+ </div>
+     </div>
+    </div>
+</div>
+
+<div class="card shadow mb-3">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-filter"></i> Filter Grades</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" asp-action="MyGrades" class="row g-3" id="filterForm">
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Class:</label>
+                <select name="classId" id="classSelect" class="form-select">
+                    <option value="">-- All classes --</option>
+                    @if (classes != null)
+                    {
+                        foreach (var cls in classes)
+                        {
+                            <option value="@cls.ClassId" selected="@(cls.ClassId == selectedClassId)">
+                                @cls.ClassName (@cls.ClassCode)
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Semester:</label>
+                <select name="semesterId" id="semesterSelect" class="form-select">
+                    <option value="">-- All semesters --</option>
+                    @if (semesters != null)
+                    {
+                        foreach (var semester in semesters)
+                        {
+                            <option value="@semester.SemesterId" selected="@(semester.SemesterId == selectedSemesterId)">
+                                @semester.SemesterName
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-bold">Course:</label>
+                <select name="courseId" id="courseSelect" class="form-select">
+                    <option value="">-- All courses --</option>
+                    @if (courses != null)
+                    {
+                        foreach (var course in courses)
+                        {
+                            <option value="@course.CourseId" selected="@(course.CourseId == selectedCourseId)">
+                                @course.CourseName (@course.CourseCode - @course.Credits TC)
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-filter"></i> Filter
+                </button>
+                <button type="button" onclick="clearFilter()" class="btn btn-outline-secondary w-100 mt-2">
+                    <i class="fas fa-redo"></i> Clear Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Grades Table</h5>
+     @if (Model != null && Model.Any())
+     {
+       <span class="badge bg-light text-dark">@Model.Count course@(Model.Count > 1 ? "s" : "")</span>
+     }
+    </div>
+    <div class="card-body">
+    @if (Model != null && Model.Any())
+    {
+            <div class="table-responsive">
+    <table class="table table-hover table-striped table-bordered">
+          <thead class="table-primary">
+     <tr>
+   <th>Course</th>
+  <th>Course Code</th>
+       <th class="text-center">Credits</th>
+  <th>Semester</th>
+       <th class="text-center">Attendance<br/><small>(10%)</small></th>
+           <th class="text-center">Midterm<br/><small>(30%)</small></th>
+          <th class="text-center">Final<br/><small>(60%)</small></th>
+          <th class="text-center">Average</th>
+                 <th class="text-center">Grade</th>
+     </tr>
+        </thead>
+     <tbody>
+            @foreach (var grade in Model)
+     {
+                <tr>
+           <td><strong>@grade.CourseClass?.Course?.CourseName</strong></td>
+           <td>@grade.CourseClass?.Course?.CourseCode</td>
+      <td class="text-center">
+   <span class="badge bg-info">@grade.CourseClass?.Course?.Credits TC</span>
+   </td>
+        <td>@grade.CourseClass?.Semester?.SemesterName</td>
+   <td class="text-center">@(grade.AttendanceScore?.ToString("0.00") ?? "-")</td>
+       <td class="text-center">@(grade.MidtermScore?.ToString("0.00") ?? "-")</td>
+  <td class="text-center">@(grade.FinalScore?.ToString("0.00") ?? "-")</td>
+   <td class="text-center">
+          @if (grade.AverageScore.HasValue)
+       {
+   <strong class="text-primary fs-5">@grade.AverageScore.Value.ToString("0.00")</strong>
+    }
+         else
+   {
+    <span class="text-muted">-</span>
+         }
+        </td>
+         <td class="text-center">
+       @if (!string.IsNullOrEmpty(grade.LetterGrade))
+     {
+                  var badgeClass = grade.LetterGrade switch
+  {
+            "A" => "bg-success",
+            "B+" or "B" => "bg-primary",
+     "C+" or "C" => "bg-info",
+    "D" => "bg-warning",
+"F" => "bg-danger",
+  _ => "bg-secondary"
+     };
+                   <span class="badge @badgeClass fs-6">@grade.LetterGrade</span>
+            }
+ else
+      {
+  <span class="text-muted">-</span>
+        }
+        </td>
+ </tr>
+             }
+     </tbody>
+      </table>
+  </div>
+
+ <div class="alert alert-info mt-3">
+       <i class="fas fa-info-circle"></i>
+        <strong>Calculation:</strong> Average = Attendance × 10% + Midterm × 30% + Final × 60%<br/>
+ <strong>GPA:</strong> Calculated based on weighted average according to credits of each course
+            </div>
+        }
+        else
+        {
+ <div class="alert alert-warning text-center">
+       <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+       <h5>No Grades Yet</h5>
+        <p>
+  @if (selectedClassId != null || selectedSemesterId != null || selectedCourseId != null)
+    {
+   <text>No grades found with the selected filters.</text>
+  }
+     else
+         {
+ <text>No grades have been recorded for you.</text>
+      }
+     </p>
+                @if (selectedClassId != null || selectedSemesterId != null || selectedCourseId != null)
+     {
+          <button type="button" onclick="clearFilter()" class="btn btn-primary mt-2">
+     <i class="fas fa-redo"></i> View All Grades
+   </button>
+        }
+</div>
+     }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+   function clearFilter() {
+    window.location.href = '@Url.Action("MyGrades", "Student")';
+        }
+
+ // Auto submit form when select changes
+        $('#classSelect, #semesterSelect, #courseSelect').on('change', function() {
+            $('#filterForm').submit();
+        });
+    </script>
+}

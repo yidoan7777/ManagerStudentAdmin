@@ -1,0 +1,292 @@
+@model ManagerStudentAdmin.Models.Student
+@{
+    ViewData["Title"] = "Student Details";
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+        <h2><i class="fas fa-info-circle"></i> Student Details</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Student Management</a></li>
+                <li class="breadcrumb-item active">Details</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-action="Edit" asp-route-id="@Model.StudentId" class="btn btn-warning">
+            <i class="fas fa-edit"></i> Edit
+        </a>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+    </div>
+</div>
+
+<!-- Personal Information -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-user"></i> Personal Information</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Student Code:</strong></td>
+                        <td><span class="badge bg-primary">@Model.StudentCode</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Full Name:</strong></td>
+                        <td>@Model.User?.FullName</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Email:</strong></td>
+                        <td>@Model.User?.Email</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Phone Number:</strong></td>
+                        <td>@Model.User?.PhoneNumber</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Date of Birth:</strong></td>
+                        <td>@Model.DateOfBirth?.ToString("dd/MM/yyyy")</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Gender:</strong></td>
+                        <td>@Model.Gender</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Place of Birth:</strong></td>
+                        <td>@Model.PlaceOfBirth</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Status:</strong></td>
+                        <td>
+                            @if (Model.User?.IsApproved == true)
+                            {
+                                var displayStatus = Model.Status;
+                                // Convert Vietnamese status to English
+                                if (displayStatus == "Đang học")
+                                {
+                                    displayStatus = "Active";
+                                }
+                                // If Status is "Pending Approval" but already approved, change to "Active"
+                                if (displayStatus == "Pending Approval" || string.IsNullOrEmpty(displayStatus))
+                                {
+                                    displayStatus = "Active";
+                                }
+                                
+                                @if (displayStatus == "Active")
+                                {
+                                    <span class="badge bg-success">@displayStatus</span>
+                                }
+                                else if (displayStatus == "Suspended")
+                                {
+                                    <span class="badge bg-warning">@displayStatus</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@displayStatus</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Pending Approval</span>
+                            }
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Academic Information -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="fas fa-graduation-cap"></i> Academic Information</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Class:</strong></td>
+                        <td>
+                            @if (Model.Class != null)
+                            {
+                                <span class="badge bg-info">@Model.Class.ClassName</span>
+                            }
+                            else if (ViewBag.RegisteredClassName != null)
+                            {
+                                <span class="badge bg-info">@ViewBag.RegisteredClassName</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not assigned</span>
+                            }
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Major:</strong></td>
+                        <td>Not assigned</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Enrollment Date:</strong></td>
+                        <td>@Model.EnrollmentDate.ToString("dd/MM/yyyy")</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grade Report -->
+<div class="card shadow">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-star"></i> Grade Report</h5>
+        <span class="badge bg-dark">
+            Total: @(Model.Grades?.Count ?? 0) courses
+        </span>
+    </div>
+    <div class="card-body">
+        @if (Model.Grades != null && Model.Grades.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-light">
+                        <tr>
+                            <th>No.</th>
+                            <th>Course Code</th>
+                            <th>Course Name</th>
+                            <th class="text-center">Credits</th>
+                            <th class="text-center">Attendance</th>
+                            <th class="text-center">Midterm</th>
+                            <th class="text-center">Final</th>
+                            <th class="text-center">Average</th>
+                            <th class="text-center">Grade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int index = 1;
+                            decimal totalCredits = 0;
+                            decimal totalPoints = 0;
+                        }
+                        @foreach (var grade in Model.Grades.OrderBy(g => g.CourseClass?.Course?.CourseCode))
+                        {
+                            var course = grade.CourseClass?.Course;
+                            var credits = course?.Credits ?? 0;
+                            totalCredits += credits;
+                            if (grade.AverageScore.HasValue)
+                            {
+                                totalPoints += grade.AverageScore.Value * credits;
+                            }
+
+                            <tr>
+                                <td>@index</td>
+                                <td><strong>@course?.CourseCode</strong></td>
+                                <td>@course?.CourseName</td>
+                                <td class="text-center">@credits</td>
+                                <td class="text-center">
+                                    @if (grade.AttendanceScore.HasValue)
+                                    {
+                                        <span>@grade.AttendanceScore.Value.ToString("0.00")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (grade.MidtermScore.HasValue)
+                                    {
+                                        <span>@grade.MidtermScore.Value.ToString("0.00")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (grade.FinalScore.HasValue)
+                                    {
+                                        <span>@grade.FinalScore.Value.ToString("0.00")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (grade.AverageScore.HasValue)
+                                    {
+                                        <strong>@grade.AverageScore.Value.ToString("0.00")</strong>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (!string.IsNullOrEmpty(grade.LetterGrade))
+                                    {
+                                        var badgeClass = grade.LetterGrade switch
+                                        {
+                                            "A" => "bg-success",
+                                            "B" => "bg-primary",
+                                            "C" => "bg-info",
+                                            "D" => "bg-warning",
+                                            _ => "bg-danger"
+                                        };
+                                        <span class="badge @badgeClass">@grade.LetterGrade</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="3" class="text-end"><strong>Total / GPA:</strong></td>
+                            <td class="text-center"><strong>@totalCredits Credits</strong></td>
+                            <td colspan="4"></td>
+                            <td class="text-center">
+                                @if (totalCredits > 0)
+                                {
+                                    var gpa = totalPoints / totalCredits;
+                                    <strong class="text-primary">@gpa.ToString("0.00")</strong>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle fa-2x mb-3"></i>
+                <h5>No grades found</h5>
+                <p>This student has no course grades yet.</p>
+            </div>
+        }
+    </div>
+</div>

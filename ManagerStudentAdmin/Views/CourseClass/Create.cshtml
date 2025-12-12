@@ -1,0 +1,272 @@
+﻿@model ManagerStudentAdmin.Models.CourseClass
+
+@{
+    ViewData["Title"] = "Add Course Class";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+     <div class="card-header bg-primary text-white">
+          <h4 class="mb-0">
+              <i class="fas fa-plus-circle"></i> Add New Course Class
+           </h4>
+      </div>
+        <div class="card-body">
+          <form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+         <div class="mb-3">
+       <label asp-for="CourseId" class="form-label">Course <span class="text-danger">*</span></label>
+     <select asp-for="CourseId" class="form-select" required>
+ <option value="">-- Select Course --</option>
+     @foreach (var course in ViewBag.Courses)
+       {
+       <option value="@course.CourseId">
+      @course.CourseCode - @course.CourseName 
+           (@course.Credits credits)
+   </option>
+       }
+                   </select>
+            <span asp-validation-for="CourseId" class="text-danger"></span>
+</div>
+
+     <div class="mb-3">
+           <label asp-for="ClassId" class="form-label">Class <span class="text-danger">*</span></label>
+  <select asp-for="ClassId" class="form-select" required id="ClassId">
+           <option value="">-- Select Class --</option>
+        @foreach (var cls in ViewBag.Classes)
+              {
+ <option value="@cls.ClassId">
+     @cls.ClassName
+    </option>
+            }
+    </select>
+            <span asp-validation-for="ClassId" class="text-danger"></span>
+             </div>
+
+    <div class="mb-3">
+  <label asp-for="SemesterId" class="form-label">Semester <span class="text-danger">*</span></label>
+        <select asp-for="SemesterId" class="form-select" required id="SemesterId">
+     <option value="">-- Select Semester --</option>
+   @foreach (var semester in ViewBag.Semesters)
+{
+           <option value="@semester.SemesterId" 
+                   data-start="@semester.StartDate.ToString("yyyy-MM-dd")" 
+                   data-end="@semester.EndDate.ToString("yyyy-MM-dd")">
+           @semester.SemesterName 
+            (@semester.StartDate.ToString("dd/MM/yyyy") - @semester.EndDate.ToString("dd/MM/yyyy"))
+     </option>
+      }
+         </select>
+       <span asp-validation-for="SemesterId" class="text-danger"></span>
+             </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="StartDate" class="form-label">Start Date <span class="text-danger">*</span></label>
+            <input asp-for="StartDate" type="date" class="form-control" required id="StartDate" />
+            <span asp-validation-for="StartDate" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="EndDate" class="form-label">End Date <span class="text-danger">*</span></label>
+            <input asp-for="EndDate" type="date" class="form-control" required id="EndDate" />
+            <span asp-validation-for="EndDate" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Schedule <span class="text-danger">*</span></label>
+        <div class="card border">
+            <div class="card-body">
+                <!-- Chọn ngày trong tuần -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Days of Week:</label>
+                    <div class="row g-2">
+                        <div class="col-md-3 col-6">
+                            <div class="form-check">
+                                <input class="form-check-input schedule-day" type="checkbox" value="Mon" id="dayMon">
+                                <label class="form-check-label" for="dayMon">Monday</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="form-check">
+                                <input class="form-check-input schedule-day" type="checkbox" value="Tue" id="dayTue">
+                                <label class="form-check-label" for="dayTue">Tuesday</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="form-check">
+                                <input class="form-check-input schedule-day" type="checkbox" value="Wed" id="dayWed">
+                                <label class="form-check-label" for="dayWed">Wednesday</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="form-check">
+                                <input class="form-check-input schedule-day" type="checkbox" value="Thu" id="dayThu">
+                                <label class="form-check-label" for="dayThu">Thursday</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="form-check">
+                                <input class="form-check-input schedule-day" type="checkbox" value="Fri" id="dayFri">
+                                <label class="form-check-label" for="dayFri">Friday</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="form-check">
+                                <input class="form-check-input schedule-day" type="checkbox" value="Sat" id="daySat">
+                                <label class="form-check-label" for="daySat">Saturday</label>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="form-check">
+                                <input class="form-check-input schedule-day" type="checkbox" value="Sun" id="daySun">
+                                <label class="form-check-label" for="daySun">Sunday</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chọn giờ -->
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Start Time:</label>
+                        <input type="time" id="startTime" class="form-control" value="07:00" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">End Time:</label>
+                        <input type="time" id="endTime" class="form-control" value="09:00" />
+                    </div>
+                </div>
+                
+                <!-- Preview -->
+                <div class="alert alert-info mb-0">
+                    <i class="fas fa-eye"></i> <strong>Preview:</strong> 
+                    <span id="schedulePreview" class="fw-bold">Select days and time</span>
+                </div>
+            </div>
+        </div>
+        <!-- Hidden input để lưu schedule string -->
+        <input type="hidden" asp-for="Schedule" id="scheduleInput" />
+        <span asp-validation-for="Schedule" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Room" class="form-label">Classroom</label>
+        <input asp-for="Room" class="form-control" 
+            placeholder="E.g: A101, B205" />
+        <span asp-validation-for="Room" class="text-danger"></span>
+    </div>
+
+             <div class="mb-3 form-check">
+              <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+ <label asp-for="IsActive" class="form-check-label">
+    Active
+   </label>
+              </div>
+
+   <div class="d-flex justify-content-between mt-4">
+       <a asp-action="Index" class="btn btn-secondary">
+       <i class="fas fa-arrow-left"></i> Back
+  </a>
+           <button type="submit" class="btn btn-primary">
+  <i class="fas fa-save"></i> Add Course Class
+   </button>
+       </div>
+       </form>
+         </div>
+  </div>
+
+            <div class="alert alert-info mt-3">
+      <i class="fas fa-info-circle"></i>
+          <strong>Note:</strong> Giáo viên sẽ tự động được lấy từ giáo viên chủ nhiệm của lớp. Thời gian bắt đầu/kết thúc sẽ tự động điền theo học kỳ bạn chọn (có thể chỉnh sửa). Khi tạo lớp môn học mới, hệ thống sẽ tự động tạo bản ghi điểm cho tất cả sinh viên trong lớp.
+  </div>
+  </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        function formatTime(timeString) {
+            if (!timeString) return '';
+            const [hours, minutes] = timeString.split(':');
+            const hour = parseInt(hours);
+            const ampm = hour >= 12 ? 'pm' : 'am';
+            const hour12 = hour % 12 || 12;
+            return `${hour12}${minutes !== '00' ? ':' + minutes : ''}${ampm}`;
+        }
+        
+        function updateSchedulePreview() {
+            const selectedDays = Array.from(document.querySelectorAll('.schedule-day:checked'))
+                .map(cb => cb.value)
+                .sort((a, b) => {
+                    const order = { 'Mon': 1, 'Tue': 2, 'Wed': 3, 'Thu': 4, 'Fri': 5, 'Sat': 6, 'Sun': 7 };
+                    return order[a] - order[b];
+                });
+            
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            
+            if (selectedDays.length === 0) {
+                document.getElementById('schedulePreview').textContent = 'Select days and time';
+                document.getElementById('scheduleInput').value = '';
+                return;
+            }
+            
+            const daysStr = selectedDays.join(', ');
+            const timeStr = startTime && endTime 
+                ? `(${formatTime(startTime)}-${formatTime(endTime)})` 
+                : '';
+            
+            const scheduleString = `${daysStr} ${timeStr}`.trim();
+            document.getElementById('schedulePreview').textContent = scheduleString;
+            document.getElementById('scheduleInput').value = scheduleString;
+        }
+        
+        // Event listeners
+        document.querySelectorAll('.schedule-day').forEach(checkbox => {
+            checkbox.addEventListener('change', updateSchedulePreview);
+        });
+        
+        document.getElementById('startTime').addEventListener('change', updateSchedulePreview);
+        document.getElementById('endTime').addEventListener('change', updateSchedulePreview);
+        
+        // Update on form submit
+        document.querySelector('form').addEventListener('submit', function(e) {
+            updateSchedulePreview();
+            const selectedDays = document.querySelectorAll('.schedule-day:checked');
+            if (selectedDays.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one day of the week.');
+                return false;
+            }
+        });
+        
+        // Initial update
+        updateSchedulePreview();
+        
+        // Tự động điền ngày bắt đầu/kết thúc khi chọn học kỳ
+        const semesterSelect = document.getElementById('SemesterId');
+        const startDateInput = document.getElementById('StartDate');
+        const endDateInput = document.getElementById('EndDate');
+        
+        if (semesterSelect && startDateInput && endDateInput) {
+            semesterSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                if (selectedOption.value) {
+                    const startDate = selectedOption.getAttribute('data-start');
+                    const endDate = selectedOption.getAttribute('data-end');
+                    if (startDate) startDateInput.value = startDate;
+                    if (endDate) endDateInput.value = endDate;
+                } else {
+                    startDateInput.value = '';
+                    endDateInput.value = '';
+                }
+            });
+        }
+    </script>
+}

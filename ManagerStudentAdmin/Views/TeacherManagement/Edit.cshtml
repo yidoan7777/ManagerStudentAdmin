@@ -1,0 +1,99 @@
+﻿@model ManagerStudentAdmin.Models.Teacher
+@{
+    ViewData["Title"] = "Edit Teacher";
+    var teacher = ViewBag.Teacher as ManagerStudentAdmin.Models.Teacher;
+}
+
+<div class="row mb-3">
+  <div class="col-12">
+ <h2><i class="fas fa-edit"></i> Edit Teacher</h2>
+   <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a asp-action="Index">Teacher Management</a></li>
+       <li class="breadcrumb-item active">Edit</li>
+   </ol>
+      </nav>
+    </div>
+</div>
+
+<div class="card shadow">
+ <div class="card-body">
+        <form asp-action="Edit" method="post">
+   <input type="hidden" asp-for="TeacherId" />
+       <input type="hidden" asp-for="UserId" />
+     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            
+       <h5 class="card-title mb-3"><i class="fas fa-user"></i> Account Information</h5>
+ <div class="row">
+     <div class="col-md-6 mb-3">
+   <label class="form-label">Email</label>
+    <input type="text" class="form-control" value="@teacher?.User?.Email" disabled />
+  <small class="text-muted">Email cannot be changed</small>
+ </div>
+
+   <div class="col-md-6 mb-3">
+        <label class="form-label">Reset Password</label>
+   <button type="button" class="btn btn-outline-warning w-100" 
+  onclick="alert('Use the Reset Password button in the list')">
+     <i class="fas fa-key"></i> Reset Password
+   </button>
+ </div>
+ </div>
+
+      <hr class="my-4" />
+
+   <h5 class="card-title mb-3"><i class="fas fa-id-card"></i> Personal Information</h5>
+   <div class="row">
+        <div class="col-md-6 mb-3">
+   <label asp-for="TeacherCode" class="form-label">Teacher Code</label>
+ <input asp-for="TeacherCode" class="form-control" />
+   <span asp-validation-for="TeacherCode" class="text-danger"></span>
+      </div>
+
+      <div class="col-md-6 mb-3">
+     <label for="fullName" class="form-label">Full Name</label>
+     <input type="text" id="fullName" name="fullName" class="form-control" 
+  value="@teacher?.User?.FullName" />
+      </div>
+      </div>
+
+       <div class="row">
+        <div class="col-md-6 mb-3">
+      <label for="phoneNumber" class="form-label">Phone Number</label>
+     <input type="tel" id="phoneNumber" name="phoneNumber" class="form-control" 
+     value="@teacher?.User?.PhoneNumber" />
+      </div>
+
+     <div class="col-md-6 mb-3">
+       <label asp-for="Specialization" class="form-label">Specialization</label>
+     <input asp-for="Specialization" class="form-control" />
+ </div>
+ </div>
+
+ <div class="mb-3">
+    <label asp-for="Degree" class="form-label">Degree</label>
+      <select asp-for="Degree" class="form-select">
+ <option value="">-- Select Degree --</option>
+     <option value="Bachelor">Bachelor</option>
+   <option value="Master">Master</option>
+      <option value="Doctorate">Doctorate</option>
+      <option value="Professor">Professor</option>
+   <option value="Associate Professor">Associate Professor</option>
+</select>
+   </div>
+
+        <div class="d-flex justify-content-between mt-4">
+   <a asp-action="Index" class="btn btn-secondary">
+ <i class="fas fa-arrow-left"></i> Back
+      </a>
+  <button type="submit" class="btn btn-primary">
+  <i class="fas fa-save"></i> Update
+ </button>
+        </div>
+  </form>
+    </div>
+</div>
+
+@section Scripts {
+  @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,228 @@
+﻿@model ManagerStudentAdmin.Models.Teacher
+@{
+    ViewData["Title"] = "Chi tiết giảng viên";
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+   <h2><i class="fas fa-info-circle"></i> Chi tiết giảng viên</h2>
+        <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+ <li class="breadcrumb-item"><a asp-action="Index">Quản lý Giảng viên</a></li>
+ <li class="breadcrumb-item active">Chi tiết</li>
+</ol>
+      </nav>
+    </div>
+    <div class="col-md-4 text-end">
+   <a asp-action="Edit" asp-route-id="@Model.TeacherId" class="btn btn-warning">
+    <i class="fas fa-edit"></i> Sửa
+     </a>
+ <a asp-action="Index" class="btn btn-secondary">
+      <i class="fas fa-arrow-left"></i> Quay lại
+   </a>
+    </div>
+</div>
+
+<!-- Thông tin cá nhân -->
+<div class="card shadow mb-3">
+ <div class="card-header bg-primary text-white">
+       <h5 class="mb-0"><i class="fas fa-user"></i> Thông tin cá nhân</h5>
+    </div>
+    <div class="card-body">
+ <div class="row">
+       <div class="col-md-6">
+    <table class="table table-borderless">
+     <tr>
+<td width="40%"><strong>Mã giảng viên:</strong></td>
+     <td><span class="badge bg-primary">@Model.TeacherCode</span></td>
+      </tr>
+        <tr>
+   <td><strong>Họ tên:</strong></td>
+ <td>@Model.User?.FullName</td>
+ </tr>
+ <tr>
+    <td><strong>Email:</strong></td>
+      <td>@Model.User?.Email</td>
+       </tr>
+  <tr>
+     <td><strong>Số điện thoại:</strong></td>
+       <td>@Model.User?.PhoneNumber</td>
+   </tr>
+      </table>
+     </div>
+        <div class="col-md-6">
+  <table class="table table-borderless">
+   <tr>
+  <td width="40%"><strong>Chuyên môn:</strong></td>
+       <td>
+  @if (!string.IsNullOrEmpty(Model.Specialization))
+       {
+       <span class="badge bg-info">@Model.Specialization</span>
+   }
+   else
+     {
+          <span class="text-muted">Chưa có</span>
+       }
+     </td>
+  </tr>
+ <tr>
+     <td><strong>Học vị:</strong></td>
+   <td>
+       @if (!string.IsNullOrEmpty(Model.Degree))
+   {
+       <span class="badge bg-success">@Model.Degree</span>
+       }
+        else
+  {
+        <span class="text-muted">Chưa có</span>
+ }
+   </td>
+ </tr>
+       <tr>
+     <td><strong>Trạng thái:</strong></td>
+   <td>
+     @if (Model.User?.IsActive == true)
+   {
+        <span class="badge bg-success">Hoạt động</span>
+    }
+      else
+   {
+     <span class="badge bg-secondary">Ngừng</span>
+  }
+ </td>
+      </tr>
+     </table>
+   </div>
+   </div>
+    </div>
+</div>
+
+<!-- Lớp chủ nhiệm -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+   <h5 class="mb-0"><i class="fas fa-users"></i> Lớp chủ nhiệm</h5>
+   <span class="badge bg-light text-dark">
+ Tổng: @(Model.Classes?.Count ?? 0) lớp
+ </span>
+    </div>
+    <div class="card-body">
+   @if (Model.Classes != null && Model.Classes.Any())
+        {
+            <div class="table-responsive">
+        <table class="table table-hover table-striped">
+       <thead class="table-light">
+ <tr>
+    <th>STT</th>
+      <th>Mã lớp</th>
+    <th>Tên lớp</th>
+     <th>Năm khóa</th>
+   <th class="text-center">Số SV</th>
+   <th class="text-center">Trạng thái</th>
+ </tr>
+  </thead>
+<tbody>
+        @{
+      int index = 1;
+   }
+  @foreach (var cls in Model.Classes.OrderBy(c => c.ClassCode))
+        {
+     <tr>
+       <td>@index</td>
+ <td><strong>@cls.ClassCode</strong></td>
+  <td>@cls.ClassName</td>
+        <td>@cls.CourseYear</td>
+   <td class="text-center">
+        <span class="badge bg-info">@(cls.Students?.Count ?? 0)</span>
+   </td>
+   <td class="text-center">
+ @if (cls.IsActive)
+   {
+<span class="badge bg-success">Hoạt động</span>
+      }
+ else
+    {
+      <span class="badge bg-secondary">Ngừng</span>
+}
+   </td>
+     </tr>
+    index++;
+     }
+    </tbody>
+  </table>
+   </div>
+        }
+   else
+ {
+      <div class="alert alert-info text-center">
+   <i class="fas fa-info-circle fa-2x mb-3"></i>
+       <h5>Chưa làm chủ nhiệm lớp nào</h5>
+   </div>
+        }
+    </div>
+</div>
+
+<!-- Môn học đang dạy -->
+<div class="card shadow">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-book"></i> Môn học đang dạy</h5>
+   <span class="badge bg-dark">
+        Tổng: @(Model.CourseClasses?.Count ?? 0) môn
+ </span>
+    </div>
+    <div class="card-body">
+ @if (Model.CourseClasses != null && Model.CourseClasses.Any())
+        {
+      <div class="table-responsive">
+       <table class="table table-hover table-striped">
+ <thead class="table-light">
+  <tr>
+        <th>STT</th>
+   <th>Mã môn</th>
+    <th>Tên môn học</th>
+      <th>Lớp</th>
+    <th>Học kỳ</th>
+     <th class="text-center">Tín chỉ</th>
+     <th class="text-center">Trạng thái</th>
+     </tr>
+   </thead>
+        <tbody>
+   @{
+    int idx = 1;
+    }
+       @foreach (var cc in Model.CourseClasses.OrderBy(c => c.Course?.CourseCode))
+    {
+    <tr>
+   <td>@idx</td>
+        <td><strong>@cc.Course?.CourseCode</strong></td>
+        <td>@cc.Course?.CourseName</td>
+      <td>@cc.Class?.ClassName</td>
+ <td>@cc.Semester?.SemesterName</td>
+<td class="text-center">
+      <span class="badge bg-success">@cc.Course?.Credits TC</span>
+  </td>
+   <td class="text-center">
+   @if (cc.IsActive)
+ {
+      <span class="badge bg-success">Đang dạy</span>
+      }
+   else
+   {
+       <span class="badge bg-secondary">Đã kết thúc</span>
+    }
+        </td>
+ </tr>
+   idx++;
+      }
+ </tbody>
+      </table>
+   </div>
+        }
+        else
+        {
+       <div class="alert alert-info text-center">
+   <i class="fas fa-info-circle fa-2x mb-3"></i>
+        <h5>Chưa dạy môn học nào</h5>
+        </div>
+        }
+    </div>
+</div>

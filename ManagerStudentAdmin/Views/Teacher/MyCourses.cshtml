@@ -1,0 +1,118 @@
+﻿@model List<ManagerStudentAdmin.Models.CourseClass>
+@{
+    ViewData["Title"] = "My Courses";
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+    <h2><i class="fas fa-chalkboard-teacher"></i> My Courses</h2>
+        <p class="text-muted">List of courses you are currently teaching and have taught</p>
+  </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+   <table class="table table-hover">
+     <thead class="table-primary">
+<tr>
+      <th>Course Code</th>
+     <th>Course Name</th>
+  <th>Class</th>
+        <th>Semester</th>
+   <th class="text-center">Credits</th>
+        <th>Schedule</th>
+      <th>Room</th>
+ <th class="text-center">Status</th>
+     <th>Actions</th>
+       </tr>
+ </thead>
+           <tbody>
+     @foreach (var item in Model)
+        {
+     <tr>
+     <td><strong>@item.Course?.CourseCode</strong></td>
+        <td>@item.Course?.CourseName</td>
+        <td>
+   <span class="badge bg-info">@item.Class?.ClassName</span>
+       </td>
+  <td>@item.Semester?.SemesterName</td>
+       <td class="text-center">
+        <span class="badge bg-success">@item.Course?.Credits Credits</span>
+     </td>
+          <td>
+    @if (!string.IsNullOrEmpty(item.Schedule))
+        {
+         <i class="fas fa-clock text-primary"></i> @item.Schedule
+ }
+      else
+        {
+          <span class="text-muted">Not available</span>
+        }
+    </td>
+    <td>
+  @if (!string.IsNullOrEmpty(item.Room))
+         {
+    <span class="badge bg-warning">@item.Room</span>
+      }
+       else
+       {
+  <span class="text-muted">-</span>
+     }
+        </td>
+    <td class="text-center">
+        @if (item.IsActive)
+    {
+   <span class="badge bg-success">
+        <i class="fas fa-check-circle"></i> Currently Teaching
+     </span>
+    }
+          else
+        {
+      <span class="badge bg-secondary">
+       <i class="fas fa-archive"></i> Ended
+  </span>
+    }
+    </td>
+      <td>
+   <div class="btn-group-vertical btn-group-sm" role="group">
+        <a asp-action="StudentList" asp-route-id="@item.CourseClassId" 
+         class="btn btn-sm btn-info mb-1" title="Student List">
+     <i class="fas fa-users"></i> Students
+         </a>
+    <a asp-action="ManageGrades" asp-route-id="@item.CourseClassId" 
+    class="btn btn-sm btn-success mb-1" title="Grade Management">
+        <i class="fas fa-star"></i> Grade Management
+ </a>
+            <a asp-action="Attendance" asp-route-id="@item.CourseClassId" 
+      class="btn btn-sm btn-warning mb-1" title="Attendance">
+    <i class="fas fa-clipboard-check"></i> Attendance
+  </a>
+                <a asp-action="CourseMaterials" asp-route-id="@item.CourseClassId" 
+  class="btn btn-sm btn-primary mb-1" title="Materials">
+ <i class="fas fa-file-alt"></i> Materials
+        </a>
+    <a asp-action="OnlineTests" asp-route-id="@item.CourseClassId" 
+    class="btn btn-sm btn-secondary" title="Tests">
+       <i class="fas fa-tasks"></i> Tests
+        </a>
+  </div>
+         </td>
+         </tr>
+           }
+</tbody>
+         </table>
+   </div>
+ }
+        else
+        {
+      <div class="alert alert-info text-center">
+<i class="fas fa-info-circle fa-3x mb-3"></i>
+       <h5>No courses yet</h5>
+ <p>You have not been assigned to teach any courses.</p>
+   </div>
+    }
+    </div>
+</div>

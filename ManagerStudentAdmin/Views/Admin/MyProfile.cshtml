@@ -1,0 +1,160 @@
+@model ManagerStudentAdmin.Models.ApplicationUser
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="fas fa-user"></i> My Profile</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <!-- Avatar & Basic Info Card -->
+        <div class="card shadow text-center mb-4">
+            <div class="card-body">
+                <div class="mb-3">
+                    @if (!string.IsNullOrEmpty(Model.Avatar))
+                    {
+                        <img src="@Model.Avatar" alt="Avatar" class="rounded-circle img-thumbnail" 
+                             style="width: 150px; height: 150px; object-fit: cover;">
+                    }
+                    else
+                    {
+                        <img src="https://ui-avatars.com/api/?name=@Uri.EscapeDataString(Model.FullName ?? "User")&size=150&background=007bff&color=fff" 
+                             alt="Avatar" class="rounded-circle img-thumbnail" 
+                             style="width: 150px; height: 150px; object-fit: cover;">
+                    }
+                </div>
+                <h4 class="mb-1">@Model.FullName</h4>
+                <p class="text-muted mb-1">Administrator</p>
+                <p class="text-muted">
+                    <i class="fas fa-envelope"></i> @Model.Email
+                </p>
+                <hr/>
+                <div class="d-grid gap-2">
+                    <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-outline-warning">
+                        <i class="fas fa-key"></i> Change Password
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Card -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Status:</span>
+                    @if (Model.IsApproved)
+                    {
+                        <span class="badge bg-success">Approved</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">Pending Approval</span>
+                    }
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Active Status:</span>
+                    @if (Model.IsActive)
+                    {
+                        <span class="badge bg-success">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Locked</span>
+                    }
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Created Date:</span>
+                    <strong>@Model.CreatedDate.ToString("dd/MM/yyyy")</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <!-- Personal Information Card -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-address-card"></i> Personal Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Full Name:</strong></div>
+                    <div class="col-md-8">@Model.FullName</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Email:</strong></div>
+                    <div class="col-md-8">@Model.Email</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Phone Number:</strong></div>
+                    <div class="col-md-8">@(Model.PhoneNumber ?? "Not updated")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Date of Birth:</strong></div>
+                    <div class="col-md-8">@(Model.DateOfBirth?.ToString("dd/MM/yyyy") ?? "Not updated")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Province/City:</strong></div>
+                    <div class="col-md-8">@(Model.Province ?? "Not updated")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Address:</strong></div>
+                    <div class="col-md-8">@(Model.Address ?? "Not updated")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Information Card -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-user-shield"></i> Account Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Role:</strong></div>
+                    <div class="col-md-8">
+                        <span class="badge bg-primary">Administrator</span>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Status:</strong></div>
+                    <div class="col-md-8">
+                        @if (Model.IsApproved)
+                        {
+                            <span class="badge bg-success">Approved</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark">Pending Approval</span>
+                        }
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Active Status:</strong></div>
+                    <div class="col-md-8">
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Locked</span>
+                        }
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4"><strong>Account Created Date:</strong></div>
+                    <div class="col-md-8">@Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

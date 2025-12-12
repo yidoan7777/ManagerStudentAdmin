@@ -1,0 +1,168 @@
+﻿@model List<ManagerStudentAdmin.Models.Notification>
+
+@{
+    ViewData["Title"] = "Notifications";
+    var unreadCount = Model.Count(n => !n.IsRead);
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-8">
+    <h2><i class="fas fa-bell"></i> My Notifications</h2>
+            <p class="text-muted">
+     <i class="fas fa-info-circle"></i> You have <strong>@unreadCount</strong> unread notification(s)
+       </p>
+        </div>
+        <div class="col-md-4 text-end">
+  @if (User.IsInRole("Admin") || User.IsInRole("Teacher"))
+            {
+                <a asp-action="Send" class="btn btn-primary me-2">
+     <i class="fas fa-paper-plane"></i> Send Notification
+    </a>
+       }
+            @if (unreadCount > 0)
+            {
+  <form asp-action="MarkAllAsRead" method="post" style="display: inline;">
+      <button type="submit" class="btn btn-success">
+                  <i class="fas fa-check-double"></i> Mark All as Read
+                </button>
+  </form>
+   }
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card shadow">
+            <div class="card-body text-center py-5">
+     <i class="fas fa-bell-slash fa-4x text-muted mb-3"></i>
+        <h5 class="text-muted">No notifications yet</h5>
+   </div>
+        </div>
+    }
+    else
+    {
+    <div class="row">
+            <div class="col-md-12">
+          @foreach (var notification in Model)
+          {
+     var alertClass = notification.Type switch
+        {
+           "Success" => "alert-success",
+           "Warning" => "alert-warning",
+   "Error" => "alert-danger",
+  _ => "alert-info"
+     };
+
+       var icon = notification.Type switch
+    {
+      "Success" => "fa-check-circle",
+    "Warning" => "fa-exclamation-triangle",
+           "Error" => "fa-times-circle",
+         _ => "fa-info-circle"
+           };
+
+       <div class="card shadow-sm mb-3 @(notification.IsRead ? "border-secondary" : "border-primary border-3")">
+             <div class="card-body">
+ <div class="d-flex justify-content-between align-items-start">
+    <div class="flex-grow-1">
+            <div class="d-flex align-items-center mb-2">
+        <span class="badge bg-@(notification.Type.ToLower()) me-2">
+             <i class="fas @icon"></i> @notification.Type
+            </span>
+         @if (!notification.IsRead)
+           {
+    <span class="badge bg-primary">
+       <i class="fas fa-star"></i> New
+         </span>
+         }
+       <small class="text-muted ms-3">
+               <i class="far fa-clock"></i> @notification.CreatedDate.ToString("dd/MM/yyyy HH:mm")
+      </small>
+      </div>
+
+          <h5 class="card-title mb-2">
+           <i class="fas fa-envelope-open-text text-primary"></i> 
+         @notification.Title
+       </h5>
+     
+       <p class="card-text mb-2">@notification.Message</p>
+
+         @if (notification.Sender != null)
+        {
+     <div class="text-muted small mb-2">
+ <i class="fas fa-user"></i> Sender: <strong>@notification.Sender.FullName</strong>
+      </div>
+                    }
+
+      @if (!string.IsNullOrEmpty(notification.AttachmentPath))
+          {
+        <div class="mt-2 mb-2">
+<a href="@notification.AttachmentPath" target="_blank" class="btn btn-sm btn-outline-primary" download>
+    <i class="fas fa-paperclip"></i> 
+        @(notification.AttachmentName ?? "Download Attachment")
+      </a>
+      </div>
+        }
+
+   @if (!string.IsNullOrEmpty(notification.Link))
+  {
+          <a href="@notification.Link" class="btn btn-sm btn-primary mt-2">
+      <i class="fas fa-external-link-alt"></i> View Details
+           </a>
+          }
+             </div>
+
+          <div class="ms-3">
+          @if (!notification.IsRead)
+        {
+        <form asp-action="MarkAsRead" method="post" style="display: inline;">
+      <input type="hidden" name="id" value="@notification.NotificationId" />
+       <button type="submit" class="btn btn-sm btn-outline-success" title="Mark as Read">
+<i class="fas fa-check"></i>
+ </button>
+  </form>
+     }
+    else
+          {
+          <span class="text-success" title="Read">
+                <i class="fas fa-check-circle"></i>
+     </span>
+  }
+    </div>
+             </div>
+          </div>
+  </div>
+      }
+          </div>
+        </div>
+
+        @if (Model.Count >= 50)
+     {
+<div class="alert alert-info text-center">
+       <i class="fas fa-info-circle"></i> Only showing the 50 most recent notifications
+    </div>
+        }
+    }
+</div>
+
+<style>
+ .card {
+   transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+     box-shadow: 0 4px 8px rgba(0,0,0,0.15) !important;
+    }
+
+    .badge {
+    font-size: 0.75rem;
+        padding: 0.35em 0.65em;
+    }
+
+    .bg-info { background-color: #17a2b8 !important; }
+    .bg-success { background-color: #28a745 !important; }
+    .bg-warning { background-color: #ffc107 !important; }
+    .bg-error, .bg-danger { background-color: #dc3545 !important; }
+</style>

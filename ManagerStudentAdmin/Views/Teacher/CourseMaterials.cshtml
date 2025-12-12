@@ -1,0 +1,182 @@
+﻿@model IEnumerable<ManagerStudentAdmin.Models.CourseMaterial>
+@{
+    ViewData["Title"] = "Course Materials";
+    var courseClass = ViewBag.CourseClass as ManagerStudentAdmin.Models.CourseClass;
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+        <h2><i class="fas fa-file-alt"></i> Course Materials</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="MyCourses">My Courses</a></li>
+        <li class="breadcrumb-item active">@courseClass?.Course?.CourseName - @courseClass?.Class?.ClassName</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-action="UploadMaterial" asp-route-id="@courseClass?.CourseClassId" class="btn btn-primary">
+  <i class="fas fa-upload"></i> Upload Material
+        </a>
+        <a asp-action="StudentList" asp-route-id="@courseClass?.CourseClassId" class="btn btn-secondary">
+    <i class="fas fa-arrow-left"></i> Back
+   </a>
+    </div>
+</div>
+
+<!-- Notifications -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+ </div>
+}
+
+<!-- Materials List -->
+<div class="card shadow">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-folder-open"></i> Materials List</h5>
+        <span class="badge bg-light text-dark">Total: @(Model?.Count() ?? 0) materials</span>
+    </div>
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+      <table class="table table-hover table-striped">
+      <thead class="table-light">
+           <tr>
+      <th>#</th>
+            <th><i class="fas fa-file"></i> Material Name</th>
+        <th>Description</th>
+         <th>File Type</th>
+     <th>Size</th>
+  <th>Upload Date</th>
+         <th class="text-center">Downloads</th>
+  <th class="text-center">Actions</th>
+  </tr>
+  </thead>
+      <tbody>
+       @{
+     int index = 1;
+           }
+         @foreach (var material in Model)
+             {
+             <tr id="row-@material.MaterialId">
+              <td>@index</td>
+          <td>
+                 <strong>@material.MaterialName</strong>
+     @if (material.IsActive)
+           {
+      <span class="badge bg-success ms-2">Active</span>
+           }
+            </td>
+             <td>@material.Description</td>
+       <td><span class="badge bg-info">@material.FileType?.ToUpper()</span></td>
+       <td>@((material.FileSize / 1024.0 / 1024.0).ToString("F2")) MB</td>
+         <td>@material.UploadDate.ToString("MM/dd/yyyy HH:mm")</td>
+ <td class="text-center">
+       <span class="badge bg-secondary">@material.DownloadCount</span>
+             </td>
+       <td class="text-center">
+     <div class="btn-group" role="group">
+<a href="@material.FilePath" target="_blank" class="btn btn-sm btn-success" title="Download">
+        <i class="fas fa-download"></i>
+        </a>
+   <button type="button" class="btn btn-sm btn-danger btn-delete" 
+            data-id="@material.MaterialId" 
+ data-name="@material.MaterialName"
+   title="Delete">
+       <i class="fas fa-trash"></i>
+       </button>
+     </div>
+ </td>
+       </tr>
+             index++;
+         }
+   </tbody>
+                </table>
+   </div>
+        }
+  else
+    {
+            <div class="alert alert-info text-center">
+         <i class="fas fa-info-circle fa-2x mb-3"></i>
+             <h5>No materials yet</h5>
+      <p>Please upload the first material for this class!</p>
+      </div>
+     }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+    // Handle material deletion
+      $('.btn-delete').click(function () {
+        const materialId = $(this).data('id');
+        const materialName = $(this).data('name');
+
+     if (confirm(`Are you sure you want to delete material "${materialName}"?`)) {
+       $.ajax({
+  url: '@Url.Action("DeleteMaterial", "Teacher")',
+      type: 'POST',
+          data: {
+            id: materialId,
+             __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+         },
+   success: function (response) {
+            if (response.success) {
+       $('#row-' + materialId).fadeOut(400, function() {
+      $(this).remove();
+ 
+           if ($('tbody tr').length === 0) {
+              location.reload();
+          }
+     });
+  
+             showNotification(response.message, 'success');
+              } else {
+        showNotification(response.message, 'error');
+          }
+ },
+        error: function () {
+      showNotification('An error occurred while deleting the material', 'error');
+  }
+   });
+     }
+  });
+
+   function showNotification(message, type) {
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+     const iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+      
+            const alertHtml = `
+  <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+       <i class="fas ${iconClass}"></i> ${message}
+   <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+           </div>
+         `;
+    
+         $('.row.mb-3').after(alertHtml);
+         
+ setTimeout(function() {
+            $('.alert').fadeOut();
+      }, 5000);
+            }
+        });
+  </script>
+}
+
+<!-- Hidden token for AJAX -->
+<form>
+    @Html.AntiForgeryToken()
+</form>

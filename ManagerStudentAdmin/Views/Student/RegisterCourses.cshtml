@@ -1,0 +1,179 @@
+﻿@model IEnumerable<ManagerStudentAdmin.Models.CourseClass>
+@{
+    ViewData["Title"] = "Register Classes";
+    var semesters = ViewBag.Semesters as List<ManagerStudentAdmin.Models.Semester>;
+    var selectedSemesterId = ViewBag.SelectedSemesterId as int?;
+    var student = ViewBag.Student as ManagerStudentAdmin.Models.Student;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+<h2><i class="fas fa-book-reader"></i> Register Classes</h2>
+    <nav aria-label="breadcrumb">
+           <ol class="breadcrumb">
+  <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+   <li class="breadcrumb-item active">Register Classes</li>
+   </ol>
+    </nav>
+     </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+@if (TempData["ErrorMessage"] != null)
+    {
+ <div class="alert alert-danger alert-dismissible fade show" role="alert">
+     @TempData["ErrorMessage"]
+       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+    }
+
+    <!-- Available Classes List -->
+    <div class="card shadow">
+   <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+   <h5 class="mb-0"><i class="fas fa-list"></i> Classes Available for Registration</h5>
+   <div class="d-flex align-items-center gap-2">
+       @if (Model != null && Model.Any())
+       {
+           <span class="badge bg-light text-dark">@Model.Count() class@(Model.Count() > 1 ? "es" : "")</span>
+       }
+       <a asp-action="MyCourses" class="btn btn-light btn-sm">
+           <i class="fas fa-book"></i> My Courses
+       </a>
+       <a asp-action="MyRegistrations" class="btn btn-light btn-sm">
+           <i class="fas fa-list-check"></i> View Registered Courses
+       </a>
+   </div>
+</div>
+     <div class="card-body">
+        @if (Model != null && Model.Any())
+     {
+    <div class="alert alert-info">
+          <i class="fas fa-info-circle"></i>
+     <strong>Note:</strong> This list only shows classes you have NOT registered for and have not completed yet.
+          </div>
+
+     <div class="table-responsive">
+       <table class="table table-striped table-hover table-bordered">
+           <thead class="table-success">
+            <tr>
+   <th>Course Code</th>
+    <th>Course Name</th>
+    <th class="text-center">Credits</th>
+ <th>Lecturer</th>
+         <th>Schedule</th>
+     <th>Room</th>
+       <th>Class</th>
+       <th class="text-center">Action</th>
+       </tr>
+   </thead>
+      <tbody>
+   @foreach (var item in Model)
+     {
+    <tr>
+ <td>@item.Course?.CourseCode</td>
+         <td><strong>@item.Course?.CourseName</strong></td>
+    <td class="text-center">
+        <span class="badge bg-info">@item.Course?.Credits Credits</span>
+            </td>
+  <td>
+      @if (item.Teacher?.User != null)
+   {
+    <i class="fas fa-user"></i> @item.Teacher.User.FullName
+      }
+  else
+         {
+    <span class="text-muted">Not assigned</span>
+     }
+   </td>
+                 <td>
+      @if (!string.IsNullOrEmpty(item.Schedule))
+        {
+       <i class="fas fa-clock"></i> @item.Schedule
+       }
+    else
+      {
+     <span class="text-muted">Not scheduled yet</span>
+   }
+    </td>
+<td>
+     @if (!string.IsNullOrEmpty(item.Room))
+     {
+        <span class="badge bg-success">@item.Room</span>
+    }
+         else
+         {
+    <span class="text-muted">-</span>
+    }
+     </td>
+       <td>@item.Class?.ClassName</td>
+    <td class="text-center">
+       <button class="btn btn-sm btn-primary" onclick="registerCourse(@item.CourseClassId, '@item.Course?.CourseName')">
+    <i class="fas fa-plus-circle"></i> Register
+        </button>
+    </td>
+         </tr>
+      }
+       </tbody>
+     </table>
+</div>
+ }
+     else
+     {
+        <div class="alert alert-warning text-center">
+         <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+      <h5>No Classes Available</h5>
+    <p>
+       <text>No classes can be registered this semester.</text>
+       <br/>
+       <small class="text-muted">You may have registered for all classes or classes have been assigned.</small>
+       </p>
+       <a asp-action="MyCourses" class="btn btn-info mt-2">
+           <i class="fas fa-book"></i> My Courses
+       </a>
+  </div>
+   }
+ </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function registerCourse(courseClassId, courseName) {
+   if (!confirm('Are you sure you want to register for the class "' + courseName + '"?')) {
+     return;
+   }
+
+     var formData = new FormData();
+      formData.append('courseClassId', courseClassId);
+ formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+  fetch('@Url.Action("RegisterForCourse")', {
+            method: 'POST',
+       body: formData
+   })
+  .then(response => response.json())
+    .then(data => {
+   if (data.success) {
+    alert(data.message);
+  location.reload();
+   } else {
+           alert('Error: ' + data.message);
+     }
+     })
+        .catch(error => {
+        console.error('Error:', error);
+                alert('An error occurred while registering for the class.');
+        });
+    }
+    </script>
+
+    @Html.AntiForgeryToken()
+}

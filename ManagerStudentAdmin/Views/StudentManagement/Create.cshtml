@@ -1,0 +1,134 @@
+﻿@model ManagerStudentAdmin.Models.Student
+@{
+    ViewData["Title"] = "Add Student";
+    var classes = ViewBag.Classes as List<ManagerStudentAdmin.Models.Class>;
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="fas fa-plus"></i> Add New Student</h2>
+   <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+<li class="breadcrumb-item"><a asp-action="Index">Student Management</a></li>
+        <li class="breadcrumb-item active">Add New</li>
+            </ol>
+     </nav>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+      <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+  
+      <h5 class="card-title mb-3"><i class="fas fa-user"></i> Account Information</h5>
+   <div class="row">
+            <div class="col-md-6 mb-3">
+  <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+     <input type="email" id="email" name="email" class="form-control" required 
+            placeholder="email@example.com" />
+        </div>
+
+             <div class="col-md-6 mb-3">
+       <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+        <input type="password" id="password" name="password" class="form-control" required 
+           minlength="6" placeholder="Minimum 6 characters" value="Student@123" />
+              </div>
+          </div>
+
+   <hr class="my-4" />
+
+<h5 class="card-title mb-3"><i class="fas fa-id-card"></i> Personal Information</h5>
+    <div class="row">
+         <div class="col-md-6 mb-3">
+       <label asp-for="StudentCode" class="form-label">Student Code <small class="text-muted">(Leave blank to auto-generate)</small></label>
+      <input asp-for="StudentCode" class="form-control" placeholder="E.g: BD0001 (leave blank to auto-generate next code)" />
+          <span asp-validation-for="StudentCode" class="text-danger"></span>
+      </div>
+
+            <div class="col-md-6 mb-3">
+         <label for="fullName" class="form-label">Full Name <span class="text-danger">*</span></label>
+         <input type="text" id="fullName" name="fullName" class="form-control" required 
+         placeholder="John Doe" />
+                </div>
+         </div>
+
+            <div class="row">
+       <div class="col-md-4 mb-3">
+              <label asp-for="DateOfBirth" class="form-label">Date of Birth</label>
+           <input asp-for="DateOfBirth" type="date" class="form-control" />
+      <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+          </div>
+
+            <div class="col-md-4 mb-3">
+  <label asp-for="Gender" class="form-label">Gender</label>
+    <select asp-for="Gender" class="form-select">
+         <option value="">-- Select Gender --</option>
+  <option value="Male">Male</option>
+    <option value="Female">Female</option>
+         <option value="Other">Other</option>
+      </select>
+       </div>
+
+            <div class="col-md-4 mb-3">
+    <label for="phoneNumber" class="form-label">Phone Number</label>
+       <input type="tel" id="phoneNumber" name="phoneNumber" class="form-control" 
+           placeholder="0912345678" />
+              </div>
+            </div>
+
+  <div class="mb-3">
+         <label asp-for="PlaceOfBirth" class="form-label">Place of Birth</label>
+         <input asp-for="PlaceOfBirth" class="form-control" placeholder="Hanoi" />
+      </div>
+
+            <hr class="my-4" />
+
+          <h5 class="card-title mb-3"><i class="fas fa-graduation-cap"></i> Academic Information</h5>
+       <div class="row">
+  <div class="col-md-6 mb-3">
+     <label asp-for="ClassId" class="form-label">Class</label>
+       <select asp-for="ClassId" class="form-select">
+       <option value="">-- Select Class (Optional) --</option>
+         @if (classes != null)
+       {
+     @foreach (var cls in classes)
+     {
+              <option value="@cls.ClassId">@cls.ClassName</option>
+          }
+    }
+        </select>
+            </div>
+
+      <div class="col-md-6 mb-3">
+         <label asp-for="EnrollmentDate" class="form-label">Enrollment Date</label>
+         <input asp-for="EnrollmentDate" type="date" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+      <span asp-validation-for="EnrollmentDate" class="text-danger"></span>
+     </div>
+            </div>
+
+     <div class="mb-3">
+       <label asp-for="Status" class="form-label">Status</label>
+           <select asp-for="Status" class="form-select">
+     <option value="Active" selected>Active</option>
+        <option value="Suspended">Suspended</option>
+        <option value="Graduated">Graduated</option>
+   <option value="Dropped Out">Dropped Out</option>
+     </select>
+        </div>
+
+            <div class="d-flex justify-content-between mt-4">
+     <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back
+             </a>
+           <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Save
+        </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

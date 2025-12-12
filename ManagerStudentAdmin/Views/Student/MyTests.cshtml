@@ -1,0 +1,184 @@
+﻿@model List<ManagerStudentAdmin.Models.OnlineTest>
+@{
+    ViewData["Title"] = "Tests";
+    var studentId = ViewBag.StudentId as int?;
+    var now = ViewBag.Now as DateTime?;
+}
+
+<div class="row mb-3">
+<div class="col-12">
+<h2><i class="fas fa-clipboard-list"></i> Tests</h2>
+        <p class="text-muted">List of tests for courses you are studying</p>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+     <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+   <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+ <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow">
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+        {
+ <div class="row">
+ @foreach (var test in Model)
+  {
+             var submission = test.Submissions.FirstOrDefault(s => s.StudentId == studentId);
+    var canTake = now >= test.StartTime && now <= test.EndTime;
+        var isLate = now > test.EndTime && test.AllowLateSubmission;
+        var isExpired = now > test.EndTime && !test.AllowLateSubmission;
+        var notStarted = now < test.StartTime;
+
+    <div class="col-md-6 mb-3">
+   <div class="card h-100 @(submission != null ? "border-success" : "")">
+             <div class="card-header @(submission != null ? "bg-success text-white" : "bg-primary text-white")">
+    <div class="d-flex justify-content-between align-items-center">
+<h5 class="mb-0">
+               @if (test.TestType == "Quiz")
+ {
+       <i class="fas fa-question-circle"></i>
+   }
+    else if (test.TestType == "Assignment")
+         {
+     <i class="fas fa-file-alt"></i>
+        }
+   else
+           {
+         <i class="fas fa-graduation-cap"></i>
+   }
+  @test.Title
+  </h5>
+  @if (submission != null)
+  {
+   <span class="badge bg-light text-success">
+         <i class="fas fa-check"></i> Submitted
+  </span>
+      }
+    </div>
+ </div>
+     <div class="card-body">
+       <div class="mb-2">
+       <strong>Course:</strong> @test.CourseClass?.Course?.CourseName<br/>
+         <strong>Semester:</strong> @test.CourseClass?.Semester?.SemesterName<br/>
+            <strong>Type:</strong> 
+      <span class="badge bg-info">
+       @(test.TestType == "Quiz" ? "Quiz" : 
+       test.TestType == "Assignment" ? "Assignment" : "Exam")
+             </span>
+     </div>
+  
+       @if (!string.IsNullOrEmpty(test.Description))
+   {
+ <p class="text-muted mb-2">@test.Description</p>
+      }
+
+       <div class="alert alert-light mb-2">
+       <small>
+    <i class="fas fa-calendar-alt"></i> 
+             <strong>Start:</strong> @test.StartTime.ToString("dd/MM/yyyy HH:mm")<br/>
+     <i class="fas fa-calendar-check"></i> 
+        <strong>End:</strong> @test.EndTime.ToString("dd/MM/yyyy HH:mm")
+      
+           @if (test.TestType == "Exam")
+ {
+       <br/>
+   <i class="fas fa-clock"></i> 
+  <strong>Duration:</strong> @test.DurationMinutes <text>minutes</text>
+            }
+ </small>
+   </div>
+
+   @if (test.TestType != "Assignment")
+  {
+   <div class="mb-2">
+            <small class="text-muted">
+          <i class="fas fa-question"></i> Questions: <strong>@test.Questions.Count</strong> |
+  <i class="fas fa-star"></i> Total Points: <strong>@test.TotalPoints</strong>
+      </small>
+     </div>
+           }
+
+             @if (submission != null)
+      {
+    <div class="alert alert-success">
+ <i class="fas fa-check-circle"></i> 
+ <strong>Submitted:</strong> @submission.SubmissionTime.ToString("dd/MM/yyyy HH:mm")<br/>
+    @if (submission.TotalScore.HasValue)
+   {
+       <strong>Score:</strong> <span class="badge bg-white text-success">@submission.TotalScore / @test.TotalPoints</span>
+}
+          </div>
+   <a asp-action="ViewSubmission" asp-route-id="@submission.SubmissionId" 
+    class="btn btn-info w-100">
+        <i class="fas fa-eye"></i> View Submission
+     </a>
+ }
+      else
+          {
+      @if (notStarted)
+ {
+     <div class="alert alert-warning">
+       <i class="fas fa-clock"></i> Not yet available
+   </div>
+  <button class="btn btn-secondary w-100" disabled>
+          <i class="fas fa-lock"></i> Not Open
+  </button>
+     }
+    else if (isExpired)
+    {
+ <div class="alert alert-danger">
+             <i class="fas fa-times-circle"></i> Submission deadline passed
+ </div>
+     <button class="btn btn-danger w-100" disabled>
+   <i class="fas fa-ban"></i> Closed
+         </button>
+}
+      else if (canTake)
+         {
+    <div class="alert alert-success">
+         <i class="fas fa-check-circle"></i> Open - Available to take
+     </div>
+  <a asp-action="TakeTest" asp-route-id="@test.TestId" 
+       class="btn btn-success w-100">
+   <i class="fas fa-play"></i> Start Test
+          </a>
+   }
+     else if (isLate)
+      {
+       <div class="alert alert-warning">
+         <i class="fas fa-exclamation-triangle"></i> Past deadline (late submission allowed)
+      </div>
+         <a asp-action="TakeTest" asp-route-id="@test.TestId" 
+ class="btn btn-warning w-100">
+          <i class="fas fa-play"></i> Take Test (Late)
+  </a>
+ }
+}
+     </div>
+  </div>
+       </div>
+       }
+   </div>
+        }
+        else
+    {
+   <div class="alert alert-info text-center">
+           <i class="fas fa-info-circle fa-2x mb-3"></i>
+    <h5>No Tests Yet</h5>
+ <p>No tests have been assigned for your courses yet.</p>
+            </div>
+  }
+    </div>
+</div>

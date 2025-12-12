@@ -1,0 +1,360 @@
+﻿@using Microsoft.AspNetCore.Localization
+@using Microsoft.AspNetCore.Http.Extensions
+@{
+    // Try to get culture from RequestCultureFeature first
+    var requestCulture = Context.Features.Get<IRequestCultureFeature>();
+    var currentCulture = requestCulture?.RequestCulture?.UICulture?.Name;
+    
+    // Fallback: Read directly from cookie if feature is not available
+    if (string.IsNullOrEmpty(currentCulture))
+    {
+        var cultureCookie = Context.Request.Cookies[CookieRequestCultureProvider.DefaultCookieName];
+        if (!string.IsNullOrEmpty(cultureCookie))
+        {
+            var providerCultureResult = CookieRequestCultureProvider.ParseCookieValue(cultureCookie);
+            var uiCultureSegment = providerCultureResult?.UICultures?.FirstOrDefault();
+            currentCulture = uiCultureSegment.HasValue ? uiCultureSegment.Value.ToString() : "vi";
+        }
+        else
+        {
+            currentCulture = "vi"; // Default
+        }
+    }
+    
+    var currentLang = currentCulture?.StartsWith("vi", StringComparison.OrdinalIgnoreCase) == true ? "vi" : "en";
+    var isVietnamese = currentLang == "vi";
+    var returnUrl = Context.Request.GetEncodedPathAndQuery();
+    if (string.IsNullOrEmpty(returnUrl))
+    {
+        returnUrl = "/";
+    }
+}
+<!DOCTYPE html>
+<html lang="@currentLang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Student Management System</title>
+<script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ManagerStudentAdmin.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+<body>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+  <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+     <div class="sidebar-header">
+  @if (User.IsInRole("Admin"))
+  {
+      <a asp-controller="Admin" asp-action="Index" class="sidebar-brand">
+          <i class="fas fa-graduation-cap"></i>
+          <span>Student Management</span>
+      </a>
+  }
+  else if (User.IsInRole("Teacher"))
+  {
+      <a asp-controller="Teacher" asp-action="Index" class="sidebar-brand">
+          <i class="fas fa-graduation-cap"></i>
+          <span>Student Management</span>
+      </a>
+  }
+  else if (User.IsInRole("Student"))
+  {
+      <a asp-controller="Student" asp-action="Index" class="sidebar-brand">
+          <i class="fas fa-graduation-cap"></i>
+          <span>Student Management</span>
+      </a>
+  }
+  else
+  {
+      <a asp-controller="Home" asp-action="Index" class="sidebar-brand">
+          <i class="fas fa-graduation-cap"></i>
+          <span>Student Management</span>
+      </a>
+  }
+     </div>
+     
+  <div class="sidebar-menu">
+   @if (User.IsInRole("Admin"))
+    {
+       <a asp-controller="Admin" asp-action="Index" class="sidebar-link">
+   <i class="fas fa-tachometer-alt"></i>
+   <span>Dashboard</span>
+</a>
+  
+  <div class="sidebar-section-title">System Management</div>
+  
+     <a asp-controller="Class" asp-action="Index" class="sidebar-link">
+      <i class="fas fa-users"></i>
+     <span>Class Management</span>
+    </a>
+  
+  <a asp-controller="Course" asp-action="Index" class="sidebar-link">
+          <i class="fas fa-book"></i>
+      <span>Course Management</span>
+  </a>
+     
+<a asp-controller="Semester" asp-action="Index" class="sidebar-link">
+ <i class="fas fa-calendar"></i>
+   <span>Semester Management</span>
+       </a>
+
+<a asp-controller="CourseClass" asp-action="Index" class="sidebar-link">
+    <i class="fas fa-chalkboard"></i>
+    <span>Course Class Management</span>
+</a>
+ 
+<div class="sidebar-section-title">User Management</div>
+ 
+    <a asp-controller="Admin" asp-action="PendingUsers" class="sidebar-link">
+  <i class="fas fa-user-clock"></i>
+      <span>Pending Accounts</span>
+  </a>
+   
+ <a asp-controller="Admin" asp-action="AllUsers" class="sidebar-link">
+    <i class="fas fa-users"></i>
+<span>All Accounts</span>
+     </a>
+
+      @* ĐÃ TẮT CHỨC NĂNG DUYỆT ĐĂNG KÝ MÔN HỌC - TỰ ĐỘNG DUYỆT KHI ĐĂNG KÝ
+  <a asp-controller="Admin" asp-action="CourseRegistrations" asp-route-status="Đang chờ" class="sidebar-link">
+   <i class="fas fa-clipboard-check"></i>
+    <span>Duyệt đăng ký môn học</span>
+  </a>
+      *@
+ 
+   <a asp-controller="Notification" asp-action="Send" class="sidebar-link">
+      <i class="fas fa-paper-plane"></i>
+     <span>Send Notification</span>
+     </a>
+      
+ <a asp-controller="StudentManagement" asp-action="Index" class="sidebar-link">
+     <i class="fas fa-user-graduate"></i>
+     <span>Student Management</span>
+  </a>
+      
+     <a asp-controller="TeacherManagement" asp-action="Index" class="sidebar-link">
+   <i class="fas fa-chalkboard-teacher"></i>
+       <span>Teacher Management</span>
+   </a>
+
+   <div class="sidebar-section-title">Personal</div>
+
+   <a asp-controller="Admin" asp-action="MyProfile" class="sidebar-link">
+   <i class="fas fa-user"></i>
+       <span>My Profile</span>
+       </a>
+   }
+     else if (User.IsInRole("Teacher"))
+       {
+    <a asp-controller="Teacher" asp-action="Index" class="sidebar-link">
+     <i class="fas fa-home"></i>
+   <span>Home</span>
+  </a>
+ 
+   <a asp-controller="Teacher" asp-action="MyCourses" class="sidebar-link">
+ <i class="fas fa-chalkboard-teacher"></i>
+ <span>My Courses</span>
+          </a>
+
+   <a asp-controller="Teacher" asp-action="MyClasses" class="sidebar-link">
+ <i class="fas fa-users"></i>
+ <span>My Classes</span>
+          </a>
+
+     <div class="sidebar-section-title">Course Management</div>
+
+     <a asp-controller="Teacher" asp-action="MaterialsList" class="sidebar-link">
+        <i class="fas fa-file-alt"></i>
+   <span>Course Materials</span>
+    </a>
+
+    <a asp-controller="Teacher" asp-action="TestsList" class="sidebar-link">
+   <i class="fas fa-tasks"></i>
+       <span>Tests</span>
+     </a>
+
+       <a asp-controller="Teacher" asp-action="AttendanceList" class="sidebar-link">
+     <i class="fas fa-clipboard-check"></i>
+      <span>Attendance</span>
+      </a>
+
+   <a asp-controller="Teacher" asp-action="GradesList" class="sidebar-link">
+   <i class="fas fa-star"></i>
+       <span>Grade Management</span>
+       </a>
+
+    <div class="sidebar-section-title">Personal</div>
+
+   <a asp-controller="Teacher" asp-action="MyProfile" class="sidebar-link">
+   <i class="fas fa-user"></i>
+       <span>My Profile</span>
+       </a>
+
+    <div class="sidebar-section-title">Notification</div>
+        
+   <a asp-controller="Notification" asp-action="Send" class="sidebar-link">
+            <i class="fas fa-paper-plane"></i>
+            <span>Send Notification</span>
+        </a>
+   }
+     else if (User.IsInRole("Student"))
+ {
+        <a asp-controller="Student" asp-action="Index" class="sidebar-link">
+ <i class="fas fa-home"></i>
+       <span>Home</span>
+       </a>
+          
+     <a asp-controller="Student" asp-action="MySchedule" class="sidebar-link">
+  <i class="fas fa-calendar"></i>
+  <span>My Schedule</span>
+     </a>
+
+     <a asp-controller="Student" asp-action="MyGrades" class="sidebar-link">
+  <i class="fas fa-star"></i>
+  <span>My Grades</span>
+     </a>
+
+      <div class="sidebar-section-title">Study</div>
+
+            <a asp-controller="Student" asp-action="RegisterCourses" class="sidebar-link">
+                <i class="fas fa-book-reader"></i>
+          <span>Register Classes</span>
+   </a>
+
+            <a asp-controller="Student" asp-action="MyRegistrations" class="sidebar-link">
+                <i class="fas fa-list-check"></i>
+  <span>My Registrations</span>
+      </a>
+
+            <a asp-controller="Student" asp-action="MyCourses" class="sidebar-link">
+                <i class="fas fa-book"></i>
+  <span>My Courses</span>
+      </a>
+
+    <div class="sidebar-section-title">Personal</div>
+  
+  <a asp-controller="Student" asp-action="MyProfile" class="sidebar-link">
+    <i class="fas fa-user"></i>
+       <span>My Profile</span>
+    </a>
+  }
+      </div>
+ 
+ <div class="sidebar-footer">
+    <div class="sidebar-user">
+   <i class="fas fa-user-circle"></i>
+      <span>@await Component.InvokeAsync("UserInfo")</span>
+   </div>
+   <a asp-controller="Account" asp-action="ChangePassword" class="sidebar-link">
+  <i class="fas fa-key"></i>
+  <span>Change Password</span>
+   </a>
+  <form asp-controller="Account" asp-action="Logout" method="post">
+    <button type="submit" class="sidebar-link sidebar-logout">
+ <i class="fas fa-sign-out-alt"></i>
+    <span>Logout</span>
+  </button>
+     </form>
+   </div>
+        </div>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  
+  <!-- Main Content -->
+      <div class="main-content">
+            <!-- Top Navbar -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+      <div class="container-fluid flex-wrap">
+  <button class="btn btn-link sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+      <i class="fas fa-bars"></i>
+         </button>
+ <span class="navbar-text ms-3 flex-grow-1 flex-md-grow-0">
+ <h5 class="mb-0">@ViewData["Title"]</h5>
+  </span>
+         <div class="ms-auto d-flex align-items-center gap-3 flex-wrap justify-content-end navbar-actions">
+      @await Component.InvokeAsync("NotificationBadge")
+        <span class="text-muted d-flex align-items-center gap-2">
+    <i class="fas fa-user"></i> @await Component.InvokeAsync("UserInfo")
+    </span>
+  </div>
+       </div>
+</nav>
+ 
+     <div class="content-wrapper">
+    @if (TempData["SuccessMessage"] != null)
+        {
+   <div class="alert alert-success alert-dismissible fade show" role="alert">
+  <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+ <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+     </div>
+       }
+@if (TempData["ErrorMessage"] != null)
+      {
+           <div class="alert alert-danger alert-dismissible fade show" role="alert">
+       <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+     }
+@if (TempData["InfoMessage"] != null)
+     {
+     <div class="alert alert-info alert-dismissible fade show" role="alert">
+   <i class="fas fa-info-circle"></i> @TempData["InfoMessage"]
+     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+ </div>
+}
+          
+   <main role="main">
+         @RenderBody()
+   </main>
+            </div>
+     </div>
+    }
+    else
+ {
+        <!-- Layout for non-authenticated users -->
+     <header>
+ <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-primary border-bottom box-shadow">
+   <div class="container-fluid">
+      <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+     <i class="fas fa-graduation-cap"></i> Student Management
+     </a>
+       <div class="ms-auto d-flex align-items-center gap-3">
+  <a class="nav-link text-white d-inline-block" asp-controller="Account" asp-action="Login">
+       <i class="fas fa-sign-in-alt"></i> Login
+   </a>
+  </div>
+  </div>
+  </nav>
+ </header>
+
+   <div class="container mt-4">
+     @if (TempData["SuccessMessage"] != null)
+    {
+       <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+   </div>
+   }
+            @if (TempData["ErrorMessage"] != null)
+  {
+  <div class="alert alert-danger alert-dismissible fade show" role="alert">
+   <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+ <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+     }
+    
+       <main role="main" class="pb-3">
+          @RenderBody()
+      </main>
+   </div>
+    }
+    
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

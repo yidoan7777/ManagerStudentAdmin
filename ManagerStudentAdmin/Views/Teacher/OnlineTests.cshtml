@@ -1,0 +1,186 @@
+﻿@model IEnumerable<ManagerStudentAdmin.Models.OnlineTest>
+@{
+    ViewData["Title"] = "Tests";
+  var courseClass = ViewBag.CourseClass as ManagerStudentAdmin.Models.CourseClass;
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+   <h2><i class="fas fa-file-alt"></i> Tests</h2>
+        <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+       <li class="breadcrumb-item"><a asp-action="MyCourses">My Courses</a></li>
+     <li class="breadcrumb-item active">@courseClass?.Course?.CourseName - @courseClass?.Class?.ClassName</li>
+   </ol>
+        </nav>
+    </div>
+    <div class="col-md-4 text-end">
+        <a asp-action="CreateTest" asp-route-id="@courseClass?.CourseClassId" class="btn btn-primary">
+  <i class="fas fa-plus"></i> Create New Test
+        </a>
+  <a asp-action="StudentList" asp-route-id="@courseClass?.CourseClassId" class="btn btn-secondary">
+  <i class="fas fa-arrow-left"></i> Back
+     </a>
+    </div>
+</div>
+
+<!-- Tests List -->
+<div class="card shadow">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Tests List</h5>
+ <span class="badge bg-light text-dark">Total: @(Model?.Count() ?? 0) tests</span>
+    </div>
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+      {
+      <div class="row">
+ @foreach (var test in Model)
+      {
+        <div class="col-md-6 mb-3" id="test-@test.TestId">
+           <div class="card h-100 border-@(test.IsPublished ? "success" : "secondary")">
+            <div class="card-header @(test.IsPublished ? "bg-success" : "bg-secondary") text-white">
+  <div class="d-flex justify-content-between align-items-center">
+             <h6 class="mb-0">
+            <i class="fas fa-file-alt"></i> @test.Title
+    </h6>
+       <span class="badge bg-light text-dark">@test.TestType</span>
+    </div>
+   </div>
+             <div class="card-body">
+         <p class="text-muted">@test.Description</p>
+     
+       <div class="row g-2 mb-3">
+          <div class="col-6">
+               <small class="text-muted">
+         <i class="fas fa-clock"></i> Duration: <strong>@test.DurationMinutes minutes</strong>
+        </small>
+        </div>
+        <div class="col-6">
+      <small class="text-muted">
+            <i class="fas fa-star"></i> Points: <strong>@test.TotalPoints</strong>
+   </small>
+  </div>
+     <div class="col-6">
+<small class="text-muted">
+        <i class="fas fa-calendar-alt"></i> Start: <strong>@test.StartTime.ToString("MM/dd/yyyy HH:mm")</strong>
+        </small>
+         </div>
+                <div class="col-6">
+   <small class="text-muted">
+            <i class="fas fa-calendar-check"></i> End: <strong>@test.EndTime.ToString("MM/dd/yyyy HH:mm")</strong>
+      </small>
+       </div>
+  <div class="col-12">
+           <small class="text-muted">
+        <i class="fas fa-question-circle"></i> Questions: <strong>@test.Questions.Count</strong>
+                </small>
+ </div>
+          <div class="col-12">
+ <small class="text-muted">
+              <i class="fas fa-users"></i> Submissions: <strong>@test.Submissions.Count</strong>
+      </small>
+      </div>
+         </div>
+
+          <div class="d-flex justify-content-between">
+      <div>
+   @if (test.IsPublished)
+     {
+     <span class="badge bg-success"><i class="fas fa-check"></i> Published</span>
+     }
+        else
+         {
+                   <span class="badge bg-secondary"><i class="fas fa-lock"></i> Not Published</span>
+             }
+                 </div>
+     <div class="btn-group" role="group">
+     <a asp-action="TestSubmissions" asp-route-id="@test.TestId" 
+     class="btn btn-sm btn-info" title="View Submissions">
+  <i class="fas fa-eye"></i>
+       </a>
+  <a asp-action="EditTest" asp-route-id="@test.TestId" 
+  class="btn btn-sm btn-warning" title="Edit">
+     <i class="fas fa-edit"></i>
+</a>
+            <button type="button" class="btn btn-sm btn-danger btn-delete" 
+       data-id="@test.TestId" 
+            data-title="@test.Title"
+      title="Delete">
+       <i class="fas fa-trash"></i>
+   </button>
+        </div>
+         </div>
+       </div>
+    </div>
+            </div>
+      }
+            </div>
+        }
+        else
+        {
+   <div class="alert alert-info text-center">
+ <i class="fas fa-info-circle fa-2x mb-3"></i>
+    <h5>No tests yet</h5>
+       <p>Please create the first test for this class!</p>
+   </div>
+  }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+     $(document).ready(function () {
+       $('.btn-delete').click(function () {
+     const testId = $(this).data('id');
+    const testTitle = $(this).data('title');
+
+      if (confirm(`Are you sure you want to delete test "${testTitle}"?`)) {
+     $.ajax({
+         url: '@Url.Action("DeleteTest", "Teacher")',
+    type: 'POST',
+                data: {
+           id: testId,
+         __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+        },
+         success: function (response) {
+     if (response.success) {
+           $('#test-' + testId).fadeOut(400, function() {
+           $(this).remove();
+   });
+              
+     showNotification(response.message, 'success');
+          } else {
+          showNotification(response.message, 'error');
+       }
+         },
+         error: function () {
+       showNotification('An error occurred while deleting the test', 'error');
+          }
+         });
+       }
+    });
+
+     function showNotification(message, type) {
+       const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+         
+                const alertHtml = `
+     <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+  <i class="fas ${iconClass}"></i> ${message}
+           <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+       `;
+  
+    $('.row.mb-3').after(alertHtml);
+    
+     setTimeout(function() {
+           $('.alert').fadeOut();
+ }, 5000);
+    }
+  });
+    </script>
+}
+
+<form>
+    @Html.AntiForgeryToken()
+</form>

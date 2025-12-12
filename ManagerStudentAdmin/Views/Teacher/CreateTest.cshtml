@@ -1,0 +1,362 @@
+﻿@model ManagerStudentAdmin.Models.OnlineTest
+@{
+    ViewData["Title"] = "Create Test";
+    var courseClass = ViewBag.CourseClass as ManagerStudentAdmin.Models.CourseClass;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-12">
+  <div class="card shadow">
+  <div class="card-header bg-primary text-white">
+    <h4 class="mb-0"><i class="fas fa-plus"></i> Create New Test</h4>
+    </div>
+  <div class="card-body">
+    <div class="alert alert-info">
+ <i class="fas fa-info-circle"></i>
+ <strong>Course Class:</strong> @courseClass?.Course?.CourseName - @courseClass?.Class?.ClassName
+         </div>
+
+    <form asp-action="CreateTest" method="post" enctype="multipart/form-data" id="mainForm">
+    <input type="hidden" asp-for="CourseClassId" value="@courseClass?.CourseClassId" />
+   <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+     <div class="row">
+   <div class="col-md-8 mb-3">
+       <label asp-for="Title" class="form-label">Title <span class="text-danger">*</span></label>
+  <input asp-for="Title" class="form-control" placeholder="E.g: Midterm Test" required />
+  <span asp-validation-for="Title" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4 mb-3">
+      <label asp-for="TestType" class="form-label">Test Type</label>
+ <select asp-for="TestType" class="form-select" id="testTypeSelect" onchange="toggleFieldsByTestType()">
+ <option value="Quiz">Quiz (Multiple Choice)</option>
+   <option value="Assignment">Assignment</option>
+   <option value="Exam">Exam</option>
+ </select>
+    </div>
+      </div>
+
+      <!-- Exam Type dropdown (luôn hiển thị cho tất cả loại bài thi) -->
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label asp-for="ExamType" class="form-label">Loại bài thi <span class="text-danger">*</span></label>
+          <select asp-for="ExamType" class="form-select" id="examTypeSelect" required>
+            <option value="">-- Chọn loại bài thi --</option>
+            <option value="Midterm">Giữa kỳ</option>
+            <option value="Final">Cuối kỳ</option>
+          </select>
+          <span asp-validation-for="ExamType" class="text-danger small"></span>
+        </div>
+      </div>
+
+  <div class="mb-3">
+ <label asp-for="Description" class="form-label">Description</label>
+      <textarea asp-for="Description" class="form-control" rows="3" 
+  placeholder="Description about the test..."></textarea>
+    </div>
+
+   <!-- File upload for Assignment only -->
+        <div class="mb-3" id="assignmentFileSection" style="display:none;">
+        <label class="form-label">Assignment File (PDF, DOCX, ...) <span class="text-danger">*</span></label>
+            <input type="file" name="assignmentFile" id="assignmentFile" class="form-control" accept=".pdf,.doc,.docx,.txt,.zip" />
+         <small class="text-muted">Upload assignment file for students to download and complete</small>
+      </div>
+
+ <div class="row">
+      <div class="col-md-6 mb-3">
+    <label asp-for="StartTime" class="form-label">
+    <span id="startTimeLabel">Start Time</span> <span class="text-danger">*</span>
+            </label>
+   <input asp-for="StartTime" type="datetime-local" class="form-control" required />
+  <span asp-validation-for="StartTime" class="text-danger small"></span>
+    </div>
+
+     <div class="col-md-6 mb-3" id="endTimeSection">
+      <label asp-for="EndTime" class="form-label">
+    <span id="endTimeLabel">End Time</span> <span class="text-danger">*</span>
+     </label>
+ <input asp-for="EndTime" type="datetime-local" class="form-control" required />
+ <span asp-validation-for="EndTime" class="text-danger small"></span>
+ </div>
+   </div>
+
+    <!-- Info boxes -->
+            <div class="alert alert-info" id="quizInfo" style="display:none;">
+      <i class="fas fa-info-circle"></i>
+      <strong>Quiz (Multiple Choice):</strong> Add multiple choice questions below. Students can take the test from start date to end date (no time limit). <strong>Points will be automatically distributed equally from a total of 10 points for all questions.</strong>
+            </div>
+
+    <div class="alert alert-warning" id="assignmentInfo" style="display:none;">
+ <i class="fas fa-info-circle"></i>
+   <strong>Assignment:</strong> Upload assignment file. Students download, complete and submit the file. Only deadline, no time limit.
+  </div>
+
+  <!-- Quiz Questions Section (inline) -->
+   <div id="quizQuestionsSection" style="display:none;">
+          <hr class="my-4" />
+         <h5 class="text-primary mb-3"><i class="fas fa-question-circle"></i> Multiple Choice Questions</h5>
+     
+      <div id="questionsList" class="mb-3">
+   <!-- Questions will be added here dynamically -->
+                </div>
+
+       <button type="button" class="btn btn-success mb-3" onclick="addQuestionForm()">
+  <i class="fas fa-plus"></i> Add Question
+         </button>
+          </div>
+
+     <div class="d-flex justify-content-between mt-4">
+<a asp-action="OnlineTests" asp-route-id="@courseClass?.CourseClassId" class="btn btn-secondary">
+     <i class="fas fa-arrow-left"></i> Cancel
+       </a>
+   <button type="submit" class="btn btn-primary">
+     <i class="fas fa-save"></i> <span id="submitButtonText">Save</span>
+ </button>
+   </div>
+         </form>
+  </div>
+        </div>
+    </div>
+</div>
+
+<!-- Template for quiz question -->
+<template id="questionTemplate">
+    <div class="card mb-3 question-item">
+        <div class="card-header bg-light d-flex justify-content-between">
+     <strong>Question <span class="question-number"></span></strong>
+   <button type="button" class="btn btn-sm btn-danger" onclick="removeQuestion(this)">
+        <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="card-body">
+    <div class="mb-2">
+  <label class="form-label">Question Content <span class="text-danger">*</span></label>
+           <textarea class="form-control question-text" rows="2" required placeholder="Enter question..."></textarea>
+            </div>
+            <div class="row">
+          <div class="col-md-6 mb-2">
+   <label class="form-label">Option A</label>
+         <input type="text" class="form-control option-a" required placeholder="Enter option A" />
+     </div>
+ <div class="col-md-6 mb-2">
+<label class="form-label">Option B</label>
+    <input type="text" class="form-control option-b" required placeholder="Enter option B" />
+   </div>
+        </div>
+     <div class="row">
+       <div class="col-md-6 mb-2">
+      <label class="form-label">Option C</label>
+            <input type="text" class="form-control option-c" required placeholder="Enter option C" />
+     </div>
+    <div class="col-md-6 mb-2">
+          <label class="form-label">Option D</label>
+          <input type="text" class="form-control option-d" required placeholder="Enter option D" />
+       </div>
+   </div>
+       <div class="row">
+   <div class="col-md-12">
+            <label class="form-label">Correct Answer <span class="text-danger">*</span></label>
+          <select class="form-select correct-answer" required>
+      <option value="">-- Select --</option>
+      <option value="A">A</option>
+                 <option value="B">B</option>
+      <option value="C">C</option>
+         <option value="D">D</option>
+         </select>
+      <small class="text-muted">Points will be automatically distributed equally from a total of 10 points for all questions</small>
+      </div>
+    </div>
+    <!-- Hidden input để lưu điểm (tự động tính) -->
+    <input type="hidden" class="points" value="0" />
+     </div>
+    </div>
+</template>
+
+@section Scripts {
+@{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+      let questionCounter = 0;
+
+        function toggleFieldsByTestType() {
+ const testType = $('#testTypeSelect').val();
+       
+    // Hide all sections (ExamType section luôn hiển thị nên không ẩn)
+   $('#quizInfo, #assignmentInfo, #assignmentFileSection, #quizQuestionsSection, #endTimeSection').hide();
+            
+     if (testType === 'Quiz') {
+    // Quiz: Show questions inline
+      $('#DurationMinutes').val(0);
+                $('#quizInfo').show();
+    $('#quizQuestionsSection').show();
+   $('#endTimeSection').show();
+   $('#startTimeLabel').text('Start Date');
+      $('#endTimeLabel').text('End Date');
+         $('#submitButtonText').text('Save Quiz');
+   $('#assignmentFile').prop('required', false);
+      }
+  else if (testType === 'Assignment') {
+// Assignment: Show file upload
+ $('#DurationMinutes').val(0);
+       $('#assignmentFileSection').show();
+      $('#assignmentInfo').show();
+      $('#endTimeSection').show();
+           $('#startTimeLabel').text('Start Date');
+       $('#endTimeLabel').text('Deadline');
+           $('#submitButtonText').text('Save Assignment');
+                $('#assignmentFile').prop('required', true);
+    }
+    else if (testType === 'Exam') {
+        // Exam: Show exam type selection
+        $('#endTimeSection').show();
+        $('#startTimeLabel').text('Start Date');
+        $('#endTimeLabel').text('End Date');
+        $('#submitButtonText').text('Save Exam');
+        $('#assignmentFile').prop('required', false);
+    }
+    
+ updateQuestionNumbers();
+        }
+
+        function addQuestionForm() {
+ questionCounter++;
+       const template = document.getElementById('questionTemplate');
+     const clone = template.content.cloneNode(true);
+     document.getElementById('questionsList').appendChild(clone);
+      updateQuestionNumbers();
+      updateQuestionPoints();
+        }
+
+        function removeQuestion(btn) {
+      if (confirm('Delete this question?')) {
+        $(btn).closest('.question-item').remove();
+    updateQuestionNumbers();
+    updateQuestionPoints();
+    }
+        }
+
+        function updateQuestionPoints() {
+            const totalQuestions = $('.question-item').length;
+            if (totalQuestions > 0) {
+                const pointsPerQuestion = (10 / totalQuestions).toFixed(1);
+                $('.points').val(pointsPerQuestion);
+            }
+        }
+
+        function updateQuestionNumbers() {
+            $('.question-number').each(function(index) {
+                $(this).text(index + 1);
+          });
+    }
+
+   $(document).ready(function() {
+         // Set default times - luôn set thời gian hiện tại
+   const now = new Date();
+    // Điều chỉnh timezone offset để hiển thị đúng
+    const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    $('#StartTime').val(localDateTime.toISOString().slice(0, 16));
+     
+    // End time mặc định là 1 tuần sau
+    const nextWeek = new Date(now);
+      nextWeek.setDate(nextWeek.getDate() + 7);
+    const localEndDateTime = new Date(nextWeek.getTime() - nextWeek.getTimezoneOffset() * 60000);
+     $('#EndTime').val(localEndDateTime.toISOString().slice(0, 16));
+
+       toggleFieldsByTestType();
+  });
+
+     // Form submit handler
+     let isSubmitting = false;
+     $('#mainForm').on('submit', function(e) {
+            if (isSubmitting) {
+                e.preventDefault();
+                return false;
+            }
+            
+            const form = $(this);
+            const testType = $('#testTypeSelect').val();
+    
+            if (testType === 'Quiz') {
+      // Validate questions
+              const questions = $('.question-item');
+            if (questions.length === 0) {
+            e.preventDefault();
+         alert('Please add at least 1 question!');
+         return false;
+      }
+   
+                // Tính điểm tự động trước khi submit
+                updateQuestionPoints();
+                
+                // Collect questions data
+     const questionsData = [];
+                const questionsMap = new Map(); // Dùng Map để loại bỏ duplicate
+                let valid = true;
+                
+       questions.each(function() {
+         const questionText = $(this).find('.question-text').val().trim();
+           const optionA = $(this).find('.option-a').val().trim();
+      const optionB = $(this).find('.option-b').val().trim();
+const optionC = $(this).find('.option-c').val().trim();
+             const optionD = $(this).find('.option-d').val().trim();
+   const correctAnswer = $(this).find('.correct-answer').val();
+ const points = $(this).find('.points').val() || 0; // Lấy điểm từ hidden input
+           
+     if (!questionText || !optionA || !optionB || !optionC || !optionD || !correctAnswer) {
+       valid = false;
+   return false;
+  }
+                
+                // Tạo key unique cho câu hỏi
+                const questionKey = `${questionText}|${optionA}|${optionB}|${optionC}|${optionD}|${correctAnswer}`;
+                
+                // Chỉ thêm nếu chưa có câu hỏi giống hệt
+                if (!questionsMap.has(questionKey)) {
+                    questionsMap.set(questionKey, {
+                        questionText, optionA, optionB, optionC, optionD, correctAnswer, points
+                    });
+                }
+                });
+                
+                // Chuyển Map thành Array
+                questionsData.push(...questionsMap.values());
+    
+      if (!valid) {
+   e.preventDefault();
+    alert('Please fill in all question information!');
+      return false;
+                }
+  
+           // Remove old hidden inputs if any
+          form.find('input[name^="Questions["]').remove();
+          
+           // Add questions as hidden inputs
+          questionsData.forEach((q, index) => {
+        $('<input>').attr({type: 'hidden', name: `Questions[${index}].QuestionText`, value: q.questionText}).appendTo(form);
+             $('<input>').attr({type: 'hidden', name: `Questions[${index}].OptionA`, value: q.optionA}).appendTo(form);
+          $('<input>').attr({type: 'hidden', name: `Questions[${index}].OptionB`, value: q.optionB}).appendTo(form);
+   $('<input>').attr({type: 'hidden', name: `Questions[${index}].OptionC`, value: q.optionC}).appendTo(form);
+    $('<input>').attr({type: 'hidden', name: `Questions[${index}].OptionD`, value: q.optionD}).appendTo(form);
+    $('<input>').attr({type: 'hidden', name: `Questions[${index}].CorrectAnswer`, value: q.correctAnswer}).appendTo(form);
+      $('<input>').attr({type: 'hidden', name: `Questions[${index}].Points`, value: parseFloat(q.points)}).appendTo(form);
+          });
+          
+          // Set TotalPoints to 10
+          if (form.find('input[name="TotalPoints"]').length === 0) {
+              $('<input>').attr({type: 'hidden', name: 'TotalPoints', value: '10'}).appendTo(form);
+          } else {
+              form.find('input[name="TotalPoints"]').val('10');
+          }
+  }
+            
+  // Set DurationMinutes to 0
+    $('#DurationMinutes').val(0);
+ 
+            // Đánh dấu đang submit để tránh submit 2 lần
+            isSubmitting = true;
+            form.find('button[type="submit"]').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Saving...');
+ 
+ return true;
+        });
+    </script>
+}

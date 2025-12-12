@@ -1,0 +1,204 @@
+@model List<ManagerStudentAdmin.Models.Student>
+@{
+    ViewData["Title"] = "Student Management";
+}
+
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h2><i class="fas fa-user-graduate"></i> Student Management</h2>
+    </div>
+    <div class="col-md-6 text-end">
+        <form asp-action="Index" method="get" class="d-inline-flex gap-2 mb-2">
+            <input type="text" name="searchId" class="form-control" placeholder="Search by ID or Student Code (e.g: BD0001)" 
+                   value="@ViewBag.SearchId" style="width: 250px;" />
+            <button type="submit" class="btn btn-info">
+                <i class="fas fa-search"></i> Search
+            </button>
+            @if (!string.IsNullOrEmpty(ViewBag.SearchId as string))
+            {
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Clear
+                </a>
+            }
+        </form>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Student
+        </a>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+        {
+   <div class="table-responsive">
+     <table class="table table-hover" id="studentsTable">
+     <thead class="table-light">
+           <tr>
+        <th>Student Code</th>
+       <th>Full Name</th>
+          <th>Email</th>
+       <th>Class</th>
+    <th>Enrollment Date</th>
+     <th class="text-center">Status</th>
+              <th class="text-center">Actions</th>
+        </tr>
+     </thead>
+   <tbody>
+       @foreach (var item in Model)
+      {
+<tr>
+         <td><strong>@item.StudentCode</strong></td>
+       <td>@item.User?.FullName</td>
+  <td>@item.User?.Email</td>
+        <td>
+  @if (item.Class != null)
+     {
+   <span class="badge bg-info">@item.Class.ClassName</span>
+          }
+         else if (ViewData[$"RegisteredClass_{item.StudentId}"] != null)
+         {
+           <span class="badge bg-info">@ViewData[$"RegisteredClass_{item.StudentId}"]</span>
+       }
+         else
+     {
+           <span class="text-muted">Not assigned</span>
+       }
+      </td>
+    <td>@item.EnrollmentDate.ToString("dd/MM/yyyy")</td>
+       <td class="text-center">
+         @if (item.User?.IsApproved == true)
+         {
+             var displayStatus = item.Status;
+             // Convert Vietnamese status to English
+             if (displayStatus == "Đang học")
+             {
+                 displayStatus = "Active";
+             }
+             // If Status is "Pending Approval" but already approved, change to "Active"
+             if (displayStatus == "Pending Approval" || string.IsNullOrEmpty(displayStatus))
+             {
+                 displayStatus = "Active";
+             }
+             
+             @if (displayStatus == "Active")
+             {
+                 <span class="badge bg-success">@displayStatus</span>
+             }
+             else if (displayStatus == "Suspended")
+             {
+                 <span class="badge bg-warning">@displayStatus</span>
+             }
+             else
+             {
+                 <span class="badge bg-secondary">@displayStatus</span>
+             }
+         }
+         else
+         {
+             <span class="badge bg-secondary">Pending Approval</span>
+         }
+  </td>
+      <td class="text-center">
+    <div class="btn-group" role="group">
+        <a asp-action="Details" asp-route-id="@item.StudentId" 
+          class="btn btn-sm btn-info" title="Details">
+    <i class="fas fa-eye"></i>
+ </a>
+     <a asp-action="Edit" asp-route-id="@item.StudentId" 
+       class="btn btn-sm btn-warning" title="Edit">
+    <i class="fas fa-edit"></i>
+       </a>
+         <button type="button" class="btn btn-sm btn-primary" 
+      onclick="resetPassword(@item.StudentId, '@item.StudentCode')" 
+    title="Reset Password">
+        <i class="fas fa-key"></i>
+      </button>
+     <button type="button" class="btn btn-sm btn-danger" 
+            onclick="deleteStudent(@item.StudentId, '@item.StudentCode')" 
+    title="Delete">
+       <i class="fas fa-trash"></i>
+   </button>
+      </div>
+    </td>
+    </tr>
+    }
+    </tbody>
+    </table>
+ </div>
+   }
+        else
+   {
+      <div class="alert alert-info text-center">
+       <i class="fas fa-info-circle fa-3x mb-3"></i>
+    <h5>No students found</h5>
+  <p>Click the "Add New Student" button to create the first student.</p>
+   </div>
+   }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function deleteStudent(id, code) {
+ if (confirm(`Are you sure you want to delete student "${code}"?\nNote: The account and related data will be permanently deleted!`)) {
+      $.ajax({
+     url: '@Url.Action("Delete", "StudentManagement")',
+  type: 'POST',
+     data: {
+      id: id,
+        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+  },
+     success: function(response) {
+ if (response.success) {
+        alert(response.message);
+       location.reload();
+    } else {
+      alert(response.message);
+ }
+      },
+    error: function() {
+           alert('An error occurred while deleting the student');
+    }
+     });
+    }
+    }
+
+function resetPassword(id, code) {
+   var newPassword = prompt(`Enter new password for student ${code}:`, 'Student@123');
+   if (newPassword && newPassword.length >= 6) {
+       $.ajax({
+    url: '@Url.Action("ResetPassword", "StudentManagement")',
+  type: 'POST',
+     data: {
+          id: id,
+       newPassword: newPassword,
+    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+       },
+   success: function(response) {
+   alert(response.message);
+      },
+ error: function() {
+       alert('An error occurred');
+      }
+   });
+      } else if (newPassword !== null) {
+      alert('Password must be at least 6 characters');
+  }
+    }
+
+    $(document).ready(function() {
+ if ($('#studentsTable').length) {
+       $('#studentsTable').DataTable({
+      language: {
+   url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/en.json'
+          },
+            pageLength: 25,
+       order: [[0, 'asc']]
+       });
+     }
+    });
+</script>
+
+@Html.AntiForgeryToken()
+}

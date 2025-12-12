@@ -1,0 +1,445 @@
+@model IEnumerable<ManagerStudentAdmin.Models.CourseRegistration>
+@{
+    ViewData["Title"] = "My Courses";
+    var student = ViewBag.Student as ManagerStudentAdmin.Models.Student;
+    var grades = ViewBag.Grades as List<ManagerStudentAdmin.Models.Grade> ?? new List<ManagerStudentAdmin.Models.Grade>();
+    var materials = ViewBag.Materials as List<ManagerStudentAdmin.Models.CourseMaterial> ?? new List<ManagerStudentAdmin.Models.CourseMaterial>();
+    var tests = ViewBag.Tests as List<ManagerStudentAdmin.Models.OnlineTest> ?? new List<ManagerStudentAdmin.Models.OnlineTest>();
+    var now = ViewBag.Now as DateTime? ?? DateTime.Now;
+    var studentId = student?.StudentId;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-book"></i> My Courses</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item active">My Courses</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center shadow-sm border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card-body text-white">
+                    <i class="fas fa-book fa-2x mb-2"></i>
+                    <h6 class="text-white-50 small">Total Courses</h6>
+                    <h3 class="mb-0">@Model.Count()</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center shadow-sm border-0" style="background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%);">
+                <div class="card-body text-white">
+                    <i class="fas fa-graduation-cap fa-2x mb-2"></i>
+                    <h6 class="text-white-50 small">Total Credits</h6>
+                    <h3 class="mb-0">@Model.Sum(r => r.CourseClass?.Course?.Credits ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center shadow-sm border-0" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <div class="card-body text-white">
+                    <i class="fas fa-calendar-check fa-2x mb-2"></i>
+                    <h6 class="text-white-50 small">Current Semester</h6>
+                    <h3 class="mb-0">@Model.Where(r => r.CourseClass?.Semester?.IsActive == true).Count()</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center shadow-sm border-0" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <div class="card-body text-white">
+                    <i class="fas fa-chalkboard-teacher fa-2x mb-2"></i>
+                    <h6 class="text-white-50 small">Teachers</h6>
+                    <h3 class="mb-0">@Model.Select(r => r.CourseClass?.TeacherId).Distinct().Count()</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Active Courses List</h5>
+            <a asp-action="RegisterCourses" class="btn btn-light btn-sm">
+                <i class="fas fa-plus"></i> Register More Classes
+            </a>
+        </div>
+        <div class="card-body">
+            @if (Model != null && Model.Any())
+            {
+                <div class="accordion" id="coursesAccordion">
+                    @{ int index = 0; }
+                    @foreach (var item in Model)
+                    {
+                        var courseClassId = item.CourseClassId;
+                        var courseGrades = grades.Where(g => g.CourseClassId == courseClassId).ToList();
+                        var courseMaterials = materials.Where(m => m.CourseClassId == courseClassId).ToList();
+                        var courseTests = tests.Where(t => t.CourseClassId == courseClassId).ToList();
+                        var accordionId = $"course_{index}";
+                        index++;
+
+                        <div class="accordion-item mb-3 border rounded">
+                            <h2 class="accordion-header" id="heading@(accordionId)">
+                                <button class="accordion-button @(index == 1 ? "" : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#collapse@(accordionId)" aria-expanded="@(index == 1 ? "true" : "false")" aria-controls="collapse@(accordionId)">
+                                    <div class="d-flex justify-content-between align-items-center w-100 me-3">
+                                        <div>
+                                            <strong>@item.CourseClass?.Course?.CourseCode</strong> - @item.CourseClass?.Course?.CourseName
+                                            <span class="badge bg-primary ms-2">@item.CourseClass?.Course?.Credits Credits</span>
+                                            <span class="badge bg-info ms-1">@item.CourseClass?.Semester?.SemesterName</span>
+                                        </div>
+                                        <div class="text-muted small">
+                                            <i class="fas fa-user"></i> @(item.CourseClass?.Teacher?.User?.FullName ?? "Not assigned")
+                                        </div>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="collapse@(accordionId)" class="accordion-collapse collapse @(index == 1 ? "show" : "")" aria-labelledby="heading@(accordionId)" data-bs-parent="#coursesAccordion">
+                                <div class="accordion-body">
+                                    <!-- Course Information -->
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-info-circle text-primary"></i> Course Information</h6>
+                                            <table class="table table-sm table-borderless">
+                                                <tr>
+                                                    <td width="40%"><strong>Schedule:</strong></td>
+                                                    <td>@(item.CourseClass?.Schedule ?? "Not scheduled yet")</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Room:</strong></td>
+                                                    <td>@(item.CourseClass?.Room ?? "-")</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Class:</strong></td>
+                                                    <td>@item.CourseClass?.Class?.ClassName</td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-chart-line text-success"></i> Statistics</h6>
+                                            <div class="row text-center">
+                                                <div class="col-4">
+                                                    <div class="border rounded p-2">
+                                                        <i class="fas fa-star text-warning"></i>
+                                                        <div><strong>@courseGrades.Count</strong></div>
+                                                        <small class="text-muted">Score@(courseGrades.Count != 1 ? "s" : "")</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-4">
+                                                    <div class="border rounded p-2">
+                                                        <i class="fas fa-book text-info"></i>
+                                                        <div><strong>@courseMaterials.Count</strong></div>
+                                                        <small class="text-muted">Material@(courseMaterials.Count != 1 ? "s" : "")</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-4">
+                                                    <div class="border rounded p-2">
+                                                        <i class="fas fa-clipboard-list text-danger"></i>
+                                                        <div><strong>@courseTests.Count</strong></div>
+                                                        <small class="text-muted">Exam@(courseTests.Count != 1 ? "s" : "")</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Tabs for Scores, Materials, Exams -->
+                                    <ul class="nav nav-tabs mb-3" role="tablist">
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link active" id="grades-tab-@accordionId" data-bs-toggle="tab" data-bs-target="#grades-@accordionId" type="button" role="tab">
+                                                <i class="fas fa-star"></i> Scores (@courseGrades.Count)
+                                            </button>
+                                        </li>
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link" id="materials-tab-@accordionId" data-bs-toggle="tab" data-bs-target="#materials-@accordionId" type="button" role="tab">
+                                                <i class="fas fa-book"></i> Materials (@courseMaterials.Count)
+                                            </button>
+                                        </li>
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link" id="tests-tab-@accordionId" data-bs-toggle="tab" data-bs-target="#tests-@accordionId" type="button" role="tab">
+                                                <i class="fas fa-clipboard-list"></i> Exams (@courseTests.Count)
+                                            </button>
+                                        </li>
+                                    </ul>
+
+                                    <div class="tab-content">
+                                        <!-- Scores Tab -->
+                                        <div class="tab-pane fade show active" id="grades-@accordionId" role="tabpanel">
+                                            @if (courseGrades.Any())
+                                            {
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-hover">
+                                                        <thead class="table-light">
+                                                            <tr>
+                                                                <th>Attendance</th>
+                                                                <th>Midterm</th>
+                                                                <th>Final</th>
+                                                                <th>Average</th>
+                                                                <th>Grade</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            @foreach (var grade in courseGrades)
+                                                            {
+                                                                <tr>
+                                                                    <td>@(grade.AttendanceScore?.ToString("0.00") ?? "-")</td>
+                                                                    <td>@(grade.MidtermScore?.ToString("0.00") ?? "-")</td>
+                                                                    <td>@(grade.FinalScore?.ToString("0.00") ?? "-")</td>
+                                                                    <td>
+                                                                        @if (grade.AverageScore.HasValue)
+                                                                        {
+                                                                            <strong class="text-primary">@grade.AverageScore.Value.ToString("0.00")</strong>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <span class="text-muted">-</span>
+                                                                        }
+                                                                    </td>
+                                                                    <td>
+                                                                        @if (!string.IsNullOrEmpty(grade.LetterGrade))
+                                                                        {
+                                                                            var badgeClass = grade.LetterGrade switch
+                                                                            {
+                                                                                "A" => "bg-success",
+                                                                                "B+" or "B" => "bg-primary",
+                                                                                "C+" or "C" => "bg-info",
+                                                                                "D" => "bg-warning",
+                                                                                "F" => "bg-danger",
+                                                                                _ => "bg-secondary"
+                                                                            };
+                                                                            <span class="badge @badgeClass">@grade.LetterGrade</span>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <span class="text-muted">-</span>
+                                                                        }
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="alert alert-info text-center">
+                                                    <i class="fas fa-info-circle"></i> No scores yet for this course.
+                                                </div>
+                                            }
+                                        </div>
+
+                                        <!-- Materials Tab -->
+                                        <div class="tab-pane fade" id="materials-@accordionId" role="tabpanel">
+                                            @if (courseMaterials.Any())
+                                            {
+                                                <div class="list-group">
+                                                    @foreach (var material in courseMaterials)
+                                                    {
+                                                        <div class="list-group-item">
+                                                            <div class="d-flex justify-content-between align-items-center">
+                                                                <div>
+                                                                    <h6 class="mb-1"><i class="fas fa-file"></i> @material.MaterialName</h6>
+                                                                    <small class="text-muted">@material.Description</small>
+                                                                    <br>
+                                                                    <small class="text-muted">
+                                                                        <i class="fas fa-user"></i> @material.Uploader?.FullName
+                                                                        | <i class="fas fa-calendar"></i> @material.UploadDate.ToString("MM/dd/yyyy HH:mm")
+                                                                        | <i class="fas fa-download"></i> @material.DownloadCount download@(material.DownloadCount != 1 ? "s" : "")
+                                                                    </small>
+                                                                </div>
+                                                                <a href="@material.FilePath" target="_blank" class="btn btn-sm btn-success" onclick="trackDownload(@material.MaterialId)">
+                                                                    <i class="fas fa-download"></i> Download
+                                                                </a>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="alert alert-info text-center">
+                                                    <i class="fas fa-info-circle"></i> No learning materials yet for this course.
+                                                </div>
+                                            }
+                                        </div>
+
+                                        <!-- Exams Tab -->
+                                        <div class="tab-pane fade" id="tests-@accordionId" role="tabpanel">
+                                            @if (courseTests.Any())
+                                            {
+                                                <div class="row">
+                                                    @foreach (var test in courseTests)
+                                                    {
+                                                        var submission = test.Submissions.FirstOrDefault(s => s.StudentId == studentId);
+                                                        var canTake = now >= test.StartTime && now <= test.EndTime;
+                                                        var isLate = now > test.EndTime && test.AllowLateSubmission;
+                                                        var isExpired = now > test.EndTime && !test.AllowLateSubmission;
+                                                        var notStarted = now < test.StartTime;
+
+                                                        <div class="col-md-6 mb-3">
+                                                            <div class="card @(submission != null ? "border-success" : "")">
+                                                                <div class="card-header @(submission != null ? "bg-success text-white" : "bg-primary text-white")">
+                                                                    <h6 class="mb-0">
+                                                                        @test.Title
+                                                                        @if (submission != null)
+                                                                        {
+                                                                            <span class="badge bg-light text-success float-end">Submitted</span>
+                                                                        }
+                                                                    </h6>
+                                                                </div>
+                                                                <div class="card-body">
+                                                                    <p class="small mb-2">
+                                                                        <strong>Type:</strong> 
+                                                                        <span class="badge bg-info">
+                                                                            @(test.TestType == "Quiz" ? "Quiz" : test.TestType == "Assignment" ? "Assignment" : "Exam")
+                                                                        </span>
+                                                                    </p>
+                                                                    <p class="small mb-2">
+                                                                        <i class="fas fa-calendar-alt"></i> <strong>Start:</strong> @test.StartTime.ToString("MM/dd/yyyy HH:mm")<br>
+                                                                        <i class="fas fa-calendar-check"></i> <strong>End:</strong> @test.EndTime.ToString("MM/dd/yyyy HH:mm")
+                                                                    </p>
+                                                                    @if (submission != null)
+                                                                    {
+                                                                        <div class="alert alert-success p-2 mb-2">
+                                                                            <small>
+                                                                                <i class="fas fa-check-circle"></i> Submitted: @submission.SubmissionTime.ToString("MM/dd/yyyy HH:mm")
+                                                                                @if (submission.TotalScore.HasValue)
+                                                                                {
+                                                                                    <br><strong>Score:</strong> @($"{submission.TotalScore} / {test.TotalPoints}")
+                                                                                }
+                                                                            </small>
+                                                                        </div>
+                                                                        <a asp-action="ViewSubmission" asp-route-id="@submission.SubmissionId" class="btn btn-sm btn-info w-100">
+                                                                            <i class="fas fa-eye"></i> View Submission
+                                                                        </a>
+                                                                    }
+                                                                    else if (notStarted)
+                                                                    {
+                                                                        <div class="alert alert-warning p-2 mb-2">
+                                                                            <small><i class="fas fa-clock"></i> Not yet available</small>
+                                                                        </div>
+                                                                        <button class="btn btn-sm btn-secondary w-100" disabled>
+                                                                            <i class="fas fa-lock"></i> Not Open
+                                                                        </button>
+                                                                    }
+                                                                    else if (isExpired)
+                                                                    {
+                                                                        <div class="alert alert-danger p-2 mb-2">
+                                                                            <small><i class="fas fa-times-circle"></i> Submission deadline passed</small>
+                                                                        </div>
+                                                                        <button class="btn btn-sm btn-danger w-100" disabled>
+                                                                            <i class="fas fa-ban"></i> Closed
+                                                                        </button>
+                                                                    }
+                                                                    else if (canTake)
+                                                                    {
+                                                                        <div class="alert alert-success p-2 mb-2">
+                                                                            <small><i class="fas fa-check-circle"></i> Open - Available to take</small>
+                                                                        </div>
+                                                                        <a asp-action="TakeTest" asp-route-id="@test.TestId" class="btn btn-sm btn-success w-100">
+                                                                            <i class="fas fa-play"></i> Start Exam
+                                                                        </a>
+                                                                    }
+                                                                    else if (isLate)
+                                                                    {
+                                                                        <div class="alert alert-warning p-2 mb-2">
+                                                                            <small><i class="fas fa-exclamation-triangle"></i> Past deadline (late submission allowed)</small>
+                                                                        </div>
+                                                                        <a asp-action="TakeTest" asp-route-id="@test.TestId" class="btn btn-sm btn-warning w-100">
+                                                                            <i class="fas fa-play"></i> Take Exam (Late)
+                                                                        </a>
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="alert alert-info text-center">
+                                                    <i class="fas fa-info-circle"></i> No exams yet for this course.
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle fa-2x mb-3"></i>
+                    <h5>You Don't Have Any Courses Yet</h5>
+                    <p>Register for classes to start your studies.</p>
+                    <a asp-action="RegisterCourses" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Register Classes Now
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function trackDownload(materialId) {
+            $.ajax({
+                url: '@Url.Action("DownloadMaterial", "Student")',
+                type: 'POST',
+                data: {
+                    id: materialId,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                }
+            });
+        }
+    </script>
+}
+
+<!-- Hidden token for AJAX -->
+<form>
+    @Html.AntiForgeryToken()
+</form>
+
+<style>
+    .accordion-button {
+        font-weight: 500;
+    }
+    
+    .accordion-button:not(.collapsed) {
+        background-color: #f8f9fa;
+    }
+    
+    .nav-tabs .nav-link {
+        color: #495057;
+    }
+    
+    .nav-tabs .nav-link.active {
+        color: #0d6efd;
+        font-weight: 600;
+    }
+</style>
+

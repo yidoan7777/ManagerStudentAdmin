@@ -1,0 +1,57 @@
+﻿@model IEnumerable<ManagerStudentAdmin.Models.CourseClass>
+
+@{
+  ViewData["Title"] = "Grade Management";
+}
+
+<div class="row mb-4">
+    <div class="col-md-12">
+  <div class="card shadow-sm">
+     <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">
+       <i class="fas fa-star"></i> Grade Management
+  </h4>
+ </div>
+         <div class="card-body">
+          <p class="text-muted">
+<i class="fas fa-info-circle"></i> Select a course class to enter and manage grades
+    </p>
+
+   @if (Model.Any())
+      {
+     <div class="row">
+ @foreach (var courseClass in Model)
+    {
+<div class="col-md-6 col-lg-4 mb-3">
+<div class="card h-100 border-success">
+  <div class="card-body">
+   <h5 class="card-title text-success">
+  <i class="fas fa-book"></i> @courseClass.Course?.CourseName
+    </h5>
+   <p class="card-text">
+ <strong>Class:</strong> @courseClass.Class?.ClassName<br />
+        <strong>Semester:</strong> @courseClass.Semester?.SemesterName<br />
+   <strong>Schedule:</strong> @courseClass.Schedule<br />
+   <strong>Room:</strong> @courseClass.Room
+  </p>
+   </div>
+     <div class="card-footer bg-transparent">
+      <a asp-action="ManageGrades" asp-route-id="@courseClass.CourseClassId" class="btn btn-success w-100">
+<i class="fas fa-edit"></i> Manage Grades
+    </a>
+   </div>
+    </div>
+     </div>
+       }
+    </div>
+  }
+     else
+   {
+     <div class="alert alert-info">
+ <i class="fas fa-info-circle"></i> You currently have no active course classes.
+   </div>
+    }
+    </div>
+  </div>
+ </div>
+</div>

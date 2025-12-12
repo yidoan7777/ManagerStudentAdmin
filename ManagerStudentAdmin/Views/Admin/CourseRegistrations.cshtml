@@ -1,0 +1,281 @@
+@model IEnumerable<ManagerStudentAdmin.Models.CourseRegistration>
+@{
+    ViewData["Title"] = "Course Registration Management";
+    var selectedStatus = ViewBag.SelectedStatus as string;
+    var pendingCount = ViewBag.PendingCount as int? ?? 0;
+    var approvedCount = ViewBag.ApprovedCount as int? ?? 0;
+    var rejectedCount = ViewBag.RejectedCount as int? ?? 0;
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+    <h2><i class="fas fa-clipboard-check"></i> Course Registration Management</h2>
+            <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+       <li class="breadcrumb-item active">Course Registration</li>
+</ol>
+        </nav>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+  {
+      <div class="alert alert-success alert-dismissible fade show" role="alert">
+   @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+   </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+  {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    }
+
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-center border-warning">
+<div class="card-body">
+      <h3 class="text-warning">@pendingCount</h3>
+ <p class="mb-0">Pending</p>
+                </div>
+            </div>
+      </div>
+    <div class="col-md-4">
+            <div class="card text-center border-success">
+                <div class="card-body">
+          <h3 class="text-success">@approvedCount</h3>
+       <p class="mb-0">Approved</p>
+     </div>
+         </div>
+        </div>
+        <div class="col-md-4">
+ <div class="card text-center border-danger">
+                <div class="card-body">
+         <h3 class="text-danger">@rejectedCount</h3>
+      <p class="mb-0">Rejected</p>
+       </div>
+      </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card mb-4">
+     <div class="card-body">
+      <div class="btn-group" role="group">
+       <a asp-action="CourseRegistrations" asp-route-status="Đang chờ" 
+           class="btn @(selectedStatus == "Đang chờ" ? "btn-warning" : "btn-outline-warning")">
+      <i class="fas fa-clock"></i> Pending (@pendingCount)
+     </a>
+        <a asp-action="CourseRegistrations" asp-route-status="Đã duyệt" 
+           class="btn @(selectedStatus == "Đã duyệt" ? "btn-success" : "btn-outline-success")">
+    <i class="fas fa-check"></i> Approved (@approvedCount)
+      </a>
+       <a asp-action="CourseRegistrations" asp-route-status="Từ chối" 
+  class="btn @(selectedStatus == "Từ chối" ? "btn-danger" : "btn-outline-danger")">
+           <i class="fas fa-times"></i> Rejected (@rejectedCount)
+       </a>
+     <a asp-action="CourseRegistrations" asp-route-status="" 
+           class="btn @(string.IsNullOrEmpty(selectedStatus) ? "btn-primary" : "btn-outline-primary")">
+   <i class="fas fa-list"></i> All
+    </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Registration List -->
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-list"></i> Registration List</h5>
+ </div>
+    <div class="card-body">
+     @if (Model != null && Model.Any())
+            {
+  <div class="table-responsive">
+         <table class="table table-striped table-hover">
+   <thead>
+        <tr>
+             <th>Student</th>
+        <th>Student Code</th>
+     <th>Class</th>
+  <th>Course</th>
+      <th>Semester</th>
+      <th>Teacher</th>
+         <th>Registration Date</th>
+             <th>Status</th>
+    <th>Actions</th>
+       </tr>
+           </thead>
+       <tbody>
+      @foreach (var item in Model)
+         {
+         <tr>
+                <td>@item.Student?.User?.FullName</td>
+          <td>@item.Student?.StudentCode</td>
+       <td>@item.Student?.Class?.ClassName</td>
+  <td>
+             <strong>@item.CourseClass?.Course?.CourseName</strong><br />
+   <small class="text-muted">@item.CourseClass?.Course?.CourseCode (@item.CourseClass?.Course?.Credits credits)</small>
+           </td>
+     <td>@item.CourseClass?.Semester?.SemesterName</td>
+ <td>@item.CourseClass?.Teacher?.User?.FullName</td>
+        <td>@item.RegistrationDate.ToString("dd/MM/yyyy HH:mm")</td>
+<td>
+        @switch (item.Status)
+  {
+    case "Đang chờ":
+         <span class="badge bg-warning text-dark">@item.Status</span>
+          break;
+    case "Đã duyệt":
+    <span class="badge bg-success">@item.Status</span>
+   <br /><small class="text-muted">@item.ApprovedDate?.ToString("dd/MM/yyyy")</small>
+       break;
+        case "Từ chối":
+   <span class="badge bg-danger">@item.Status</span>
+          <br /><small class="text-muted" title="@item.Notes">@item.ApprovedDate?.ToString("dd/MM/yyyy")</small>
+ break;
+          case "Đã hủy":
+             <span class="badge bg-secondary">@item.Status</span>
+          break;
+        default:
+       <span class="badge bg-info">@item.Status</span>
+       break;
+        }
+          </td>
+ <td>
+   @if (item.Status == "Đang chờ")
+               {
+           <button class="btn btn-sm btn-success" onclick="approveRegistration(@item.RegistrationId)">
+      <i class="fas fa-check"></i> Approve
+            </button>
+                  <button class="btn btn-sm btn-danger" onclick="showRejectModal(@item.RegistrationId, '@item.Student?.User?.FullName', '@item.CourseClass?.Course?.CourseName')">
+     <i class="fas fa-times"></i> Reject
+        </button>
+           }
+           else
+       {
+          <small class="text-muted">Processed</small>
+   }
+        </td>
+   </tr>
+     }
+    </tbody>
+       </table>
+     </div>
+          }
+    else
+          {
+  <div class="alert alert-info">
+      <i class="fas fa-info-circle"></i> No registrations found.
+      </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+ <div class="modal-content">
+<div class="modal-header">
+                <h5 class="modal-title">Reject Course Registration</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+          <div class="modal-body">
+      <p>Student: <strong id="rejectStudentName"></strong></p>
+   <p>Course: <strong id="rejectCourseName"></strong></p>
+     <div class="mb-3">
+         <label for="rejectNotes" class="form-label">Rejection Reason:</label>
+       <textarea class="form-control" id="rejectNotes" rows="3" required></textarea>
+     </div>
+             <input type="hidden" id="rejectRegistrationId" />
+            </div>
+     <div class="modal-footer">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+       <button type="button" class="btn btn-danger" onclick="confirmReject()">Reject</button>
+   </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function approveRegistration(registrationId) {
+        if (!confirm('Are you sure you want to approve this registration?')) {
+            return;
+  }
+
+            var formData = new FormData();
+          formData.append('id', registrationId);
+     formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+        fetch('@Url.Action("ApproveCourseRegistration")', {
+             method: 'POST',
+         body: formData
+            })
+      .then(response => response.json())
+            .then(data => {
+  if (data.success) {
+              alert(data.message);
+    location.reload();
+          } else {
+    alert('Error: ' + data.message);
+       }
+            })
+            .catch(error => {
+       console.error('Error:', error);
+             alert('An error occurred while approving the registration.');
+      });
+        }
+
+        function showRejectModal(registrationId, studentName, courseName) {
+            document.getElementById('rejectRegistrationId').value = registrationId;
+            document.getElementById('rejectStudentName').textContent = studentName;
+         document.getElementById('rejectCourseName').textContent = courseName;
+          document.getElementById('rejectNotes').value = '';
+
+        var modal = new bootstrap.Modal(document.getElementById('rejectModal'));
+            modal.show();
+        }
+
+    function confirmReject() {
+ var registrationId = document.getElementById('rejectRegistrationId').value;
+            var notes = document.getElementById('rejectNotes').value;
+
+          if (!notes.trim()) {
+           alert('Please enter the rejection reason!');
+return;
+         }
+
+        var formData = new FormData();
+        formData.append('id', registrationId);
+            formData.append('notes', notes);
+            formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+        fetch('@Url.Action("RejectCourseRegistration")', {
+             method: 'POST',
+       body: formData
+        })
+        .then(response => response.json())
+  .then(data => {
+        if (data.success) {
+      alert(data.message);
+          location.reload();
+                } else {
+       alert('Error: ' + data.message);
+     }
+          })
+   .catch(error => {
+                console.error('Error:', error);
+        alert('An error occurred while rejecting the registration.');
+            });
+        }
+    </script>
+
+    @Html.AntiForgeryToken()
+}

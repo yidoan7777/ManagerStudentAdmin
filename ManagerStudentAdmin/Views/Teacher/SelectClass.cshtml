@@ -1,0 +1,107 @@
+@model List<ManagerStudentAdmin.Models.CourseClass>
+@{
+    ViewData["Title"] = ViewBag.Title ?? "Select Class";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="fas fa-list"></i> @(ViewBag.Title ?? "Select Class")</h2>
+        <p class="text-muted">Choose a class to continue</p>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Course Name</th>
+                            <th>Class</th>
+                            <th>Semester</th>
+                            <th class="text-center">Credits</th>
+                            <th>Schedule</th>
+                            <th>Room</th>
+                            <th class="text-center">Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td><strong>@item.Course?.CourseCode</strong></td>
+                                <td>@item.Course?.CourseName</td>
+                                <td>
+                                    <span class="badge bg-info">@item.Class?.ClassName</span>
+                                </td>
+                                <td>@item.Semester?.SemesterName</td>
+                                <td class="text-center">
+                                    <span class="badge bg-success">@item.Course?.Credits Credits</span>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.Schedule))
+                                    {
+                                        <i class="fas fa-clock text-primary"></i> @item.Schedule
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not set</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.Room))
+                                    {
+                                        <i class="fas fa-door-open text-secondary"></i> @item.Room
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not set</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle"></i> Active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-archive"></i> Ended
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="@ViewBag.ActionName" asp-route-id="@item.CourseClassId" 
+                                       class="btn btn-sm btn-primary">
+                                        <i class="fas fa-arrow-right"></i> Select
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle fa-3x mb-3"></i>
+                <h5>No active classes found</h5>
+                <p>You don't have any active classes assigned.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="mt-3">
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+

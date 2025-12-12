@@ -1,0 +1,278 @@
+﻿@model List<ManagerStudentAdmin.Models.Grade>
+@{
+    ViewData["Title"] = "Manage Grades";
+    var courseClass = ViewBag.CourseClass as ManagerStudentAdmin.Models.CourseClass;
+}
+
+<div class="row mb-3">
+    <div class="col-md-8">
+     <h2><i class="fas fa-star"></i> Manage Grades</h2>
+ <nav aria-label="breadcrumb">
+ <ol class="breadcrumb">
+       <li class="breadcrumb-item"><a asp-action="Index">Home</a></li>
+    <li class="breadcrumb-item"><a asp-action="MyCourses">My Courses</a></li>
+ <li class="breadcrumb-item active">Manage Grades</li>
+   </ol>
+ </nav>
+    </div>
+    <div class="col-md-4 text-end">
+ <a asp-action="StudentList" asp-route-id="@courseClass?.CourseClassId" class="btn btn-secondary">
+   <i class="fas fa-arrow-left"></i> Back
+   </a>
+    </div>
+</div>
+
+<!-- Course Class Information -->
+<div class="card shadow mb-3">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-info-circle"></i> Course Class Information</h5>
+    </div>
+    <div class="card-body">
+  <div class="row">
+   <div class="col-md-4">
+  <strong>Course:</strong> @courseClass?.Course?.CourseName
+   </div>
+       <div class="col-md-4">
+       <strong>Class:</strong> @courseClass?.Class?.ClassName
+   </div>
+    <div class="col-md-4">
+  <strong>Semester:</strong> @courseClass?.Semester?.SemesterName
+  </div>
+ </div>
+    </div>
+</div>
+
+<!-- Grade Table -->
+<div class="card shadow">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+   <h5 class="mb-0"><i class="fas fa-table"></i> Grade Table</h5>
+ <div>
+    <button class="btn btn-sm btn-light" onclick="saveAllGrades()">
+  <i class="fas fa-save"></i> Save All
+</button>
+            <button class="btn btn-sm btn-info" onclick="window.print()">
+       <i class="fas fa-print"></i> Print
+  </button>
+        </div>
+</div>
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+   {
+   <div class="alert alert-info">
+           <i class="fas fa-info-circle"></i>
+      <strong>Instructions:</strong> Enter grades directly in the cells, press Tab or Enter to save. 
+   Grade scale: 0-10. Average = 10% Attendance + 30% Midterm + 60% Final
+   <br /><small><i class="fas fa-sync-alt"></i> <strong>Note:</strong> Attendance score is calculated automatically from the attendance table (Present=1, Excused absence=0.5, Unexcused absence=0, Late=0.75)</small>
+   </div>
+
+       <div class="table-responsive">
+       <table class="table table-bordered table-hover" id="gradesTable">
+  <thead class="table-light">
+           <tr>
+    <th width="5%">#</th>
+   <th width="12%">Student Code</th>
+            <th width="20%">Full Name</th>
+    <th width="10%" class="text-center">Attendance<br/><small>(10%)</small></th>
+<th width="10%" class="text-center">Midterm<br/><small>(30%)</small></th>
+      <th width="10%" class="text-center">Final<br/><small>(60%)</small></th>
+    <th width="10%" class="text-center">Average</th>
+        <th width="8%" class="text-center">Grade</th>
+         <th width="15%" class="text-center">Actions</th>
+   </tr>
+          </thead>
+  <tbody>
+   @{ int index = 1; }
+         @foreach (var grade in Model)
+  {
+<tr data-grade-id="@grade.GradeId">
+           <td>@index</td>
+  <td><strong>@grade.Student?.StudentCode</strong></td>
+   <td>@grade.Student?.User?.FullName</td>
+       <td class="text-center">
+     <input type="number" 
+   class="form-control form-control-sm score-input" 
+   value="@grade.AttendanceScore?.ToString("0.00")"
+  min="0" max="10" step="0.01"
+     data-score-type="attendance"
+      data-grade-id="@grade.GradeId"
+      readonly
+      title="This score is calculated automatically from the attendance table" />
+</td>
+      <td class="text-center">
+        <input type="number" 
+     class="form-control form-control-sm score-input" 
+value="@grade.MidtermScore?.ToString("0.00")"
+       min="0" max="10" step="0.01"
+      data-score-type="midterm"
+       data-grade-id="@grade.GradeId" />
+ </td>
+        <td class="text-center">
+  <input type="number" 
+      class="form-control form-control-sm score-input" 
+   value="@grade.FinalScore?.ToString("0.00")"
+     min="0" max="10" step="0.01"
+     data-score-type="final"
+   data-grade-id="@grade.GradeId" />
+      </td>
+      <td class="text-center">
+  <strong class="average-score">
+       @(grade.AverageScore?.ToString("0.00") ?? "-")
+   </strong>
+           </td>
+<td class="text-center">
+      @if (!string.IsNullOrEmpty(grade.LetterGrade))
+   {
+      var badgeClass = grade.LetterGrade switch
+    {
+        "A" => "bg-success",
+       "B+" or "B" => "bg-primary",
+    "C+" or "C" => "bg-info",
+    "D" => "bg-warning",
+"F" => "bg-danger",
+      _ => "bg-secondary"
+         };
+  <span class="badge @badgeClass letter-grade">@grade.LetterGrade</span>
+    }
+   else
+ {
+            <span class="badge bg-secondary letter-grade">-</span>
+        }
+       </td>
+    <td class="text-center">
+     <button class="btn btn-sm btn-success save-grade-btn" 
+     data-grade-id="@grade.GradeId">
+     <i class="fas fa-save"></i> Save
+     </button>
+   </td>
+       </tr>
+        index++;
+  }
+      </tbody>
+   </table>
+    </div>
+        }
+        else
+   {
+  <div class="alert alert-warning text-center">
+   <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+   <h5>No grade data yet</h5>
+  <p>Please add students to the class first.</p>
+          </div>
+        }
+    </div>
+</div>
+
+<!-- Hidden form for AJAX token -->
+<form id="ajaxForm">
+  @Html.AntiForgeryToken()
+</form>
+
+@section Scripts {
+<script>
+    $(document).ready(function() {
+// Auto save khi blur input
+   $('.score-input').on('blur', function() {
+     var gradeId = $(this).data('grade-id');
+   var row = $('tr[data-grade-id="' + gradeId + '"]');
+updateGrade(gradeId, row);
+   });
+
+        // Save button click
+        $('.save-grade-btn').on('click', function() {
+     var gradeId = $(this).data('grade-id');
+   var row = $('tr[data-grade-id="' + gradeId + '"]');
+  updateGrade(gradeId, row);
+        });
+
+        // Enter key to save
+    $('.score-input').on('keypress', function(e) {
+ if (e.which === 13) {
+       e.preventDefault();
+ $(this).blur();
+       }
+        });
+});
+
+    function updateGrade(gradeId, row) {
+      // Attendance is calculated automatically, no need to send
+      var midterm = row.find('[data-score-type="midterm"]').val();
+      var final = row.find('[data-score-type="final"]').val();
+
+  $.ajax({
+            url: '@Url.Action("UpdateGrade", "Teacher")',
+   type: 'POST',
+ data: {
+       gradeId: gradeId,
+   midtermScore: midterm || null,
+  finalScore: final || null,
+          __RequestVerificationToken: $('#ajaxForm input[name="__RequestVerificationToken"]').val()
+   },
+   success: function(response) {
+    if (response.success) {
+        // Get attendance from input (readonly, calculated automatically)
+        var attendance = row.find('[data-score-type="attendance"]').val();
+        // Calculate average score
+   if (attendance && midterm && final) {
+    var average = (parseFloat(attendance) * 0.1) + 
+  (parseFloat(midterm) * 0.3) + 
+     (parseFloat(final) * 0.6);
+         row.find('.average-score').text(average.toFixed(2));
+
+   // Letter grade
+      var letterGrade = 'F';
+    var badgeClass = 'bg-danger';
+  if (average >= 8.5) { letterGrade = 'A'; badgeClass = 'bg-success'; }
+       else if (average >= 8.0) { letterGrade = 'B+'; badgeClass = 'bg-primary'; }
+          else if (average >= 7.0) { letterGrade = 'B'; badgeClass = 'bg-primary'; }
+   else if (average >= 6.5) { letterGrade = 'C+'; badgeClass = 'bg-info'; }
+       else if (average >= 5.5) { letterGrade = 'C'; badgeClass = 'bg-info'; }
+else if (average >= 5.0) { letterGrade = 'D'; badgeClass = 'bg-warning'; }
+
+     row.find('.letter-grade').attr('class', 'badge ' + badgeClass + ' letter-grade').text(letterGrade);
+   }
+
+      // Show success
+       toastr.success('Grade updated successfully');
+  } else {
+   toastr.error(response.message);
+         }
+ },
+    error: function() {
+        toastr.error('An error occurred while updating the grade');
+   }
+        });
+    }
+
+    function saveAllGrades() {
+  var rows = $('#gradesTable tbody tr');
+ var count = 0;
+        
+   rows.each(function() {
+      var gradeId = $(this).data('grade-id');
+   updateGrade(gradeId, $(this));
+    count++;
+        });
+
+    setTimeout(function() {
+        toastr.success('Saved ' + count + ' grade records');
+}, 500);
+    }
+</script>
+
+<style>
+    .score-input {
+ text-align: center;
+ font-weight: bold;
+    }
+    
+  @@media print {
+        .btn, .breadcrumb, nav { display: none; }
+        .score-input { border: none; }
+      .card { border: none; box-shadow: none; }
+    }
+</style>
+
+<!-- Add Toastr CSS & JS if not already included -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+}

@@ -1,0 +1,235 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+    var stats = ViewBag.Statistics;
+}
+
+<div class="row">
+    <div class="col-12">
+      <h2 class="mb-4">
+     <i class="fas fa-tachometer-alt"></i> Dashboard - Administrator
+  </h2>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary shadow">
+<div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+    <div>
+        <h6 class="card-title">Students</h6>
+        <h3 class="mb-0">@stats.TotalStudents</h3>
+     </div>
+        <i class="fas fa-user-graduate fa-3x opacity-50"></i>
+  </div>
+     </div>
+    </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-white bg-success shadow">
+      <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center">
+   <div>
+       <h6 class="card-title">Teachers</h6>
+        <h3 class="mb-0">@stats.TotalTeachers</h3>
+     </div>
+        <i class="fas fa-chalkboard-teacher fa-3x opacity-50"></i>
+         </div>
+    </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-white bg-warning shadow">
+  <div class="card-body">
+     <div class="d-flex justify-content-between align-items-center">
+        <div>
+    <h6 class="card-title">Pending Approval</h6>
+      <h3 class="mb-0">@stats.PendingUsers</h3>
+     </div>
+     <i class="fas fa-user-clock fa-3x opacity-50"></i>
+      </div>
+      </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+   <div class="col-md-6">
+        <div class="card shadow">
+    <div class="card-header bg-primary text-white">
+    <h5 class="mb-0"><i class="fas fa-cog"></i> System Management</h5>
+        </div>
+   <div class="card-body">
+         <div class="list-group">
+      <a href="#" class="list-group-item list-group-item-action">
+     <i class="fas fa-users text-info"></i> Class Management
+   </a>
+    <a href="#" class="list-group-item list-group-item-action">
+ <i class="fas fa-book text-warning"></i> Course Management
+         </a>
+     <a href="#" class="list-group-item list-group-item-action">
+       <i class="fas fa-calendar text-danger"></i> Semester Management
+  </a>
+      <button type="button" class="list-group-item list-group-item-action" id="cleanupInvalidTeachersBtn" style="border: none; background: none; text-align: left; width: 100%;">
+        <i class="fas fa-trash-alt text-danger"></i> Xóa giáo viên không hợp lệ
+      </button>
+      <button type="button" class="list-group-item list-group-item-action" id="fixInvalidTeachersBtn" style="border: none; background: none; text-align: left; width: 100%;">
+        <i class="fas fa-wrench text-warning"></i> Sửa dữ liệu TeacherId = 1 hoặc 2
+      </button>
+       </div>
+        </div>
+     </div>
+    </div>
+
+    <div class="col-md-6">
+   <div class="card shadow">
+       <div class="card-header bg-success text-white">
+      <h5 class="mb-0"><i class="fas fa-user-shield"></i> User Management</h5>
+   </div>
+   <div class="card-body">
+       <div class="list-group">
+          <a asp-action="PendingUsers" class="list-group-item list-group-item-action">
+  <i class="fas fa-user-clock text-warning"></i> Pending Accounts
+          @if (stats.PendingUsers > 0)
+    {
+      <span class="badge bg-warning float-end">@stats.PendingUsers</span>
+       }
+    </a>
+        <a asp-action="AllUsers" class="list-group-item list-group-item-action">
+      <i class="fas fa-users text-primary"></i> All Accounts
+      </a>
+         <a asp-action="CourseRegistrations" asp-route-status="Đang chờ" class="list-group-item list-group-item-action">
+       <i class="fas fa-clipboard-check text-warning"></i> Pending Course Registrations
+            </a>
+      <a asp-controller="Notification" asp-action="Send" class="list-group-item list-group-item-action">
+        <i class="fas fa-paper-plane text-success"></i> Send Notification
+    </a>
+      <a href="#" class="list-group-item list-group-item-action">
+ <i class="fas fa-user-graduate text-success"></i> Student Management
+    </a>
+     <a href="#" class="list-group-item list-group-item-action">
+     <i class="fas fa-chalkboard-teacher text-info"></i> Teacher Management
+    </a>
+      </div>
+   </div>
+        </div>
+
+ <div class="card shadow mt-3">
+     <div class="card-header bg-info text-white">
+       <h5 class="mb-0"><i class="fas fa-clipboard-list"></i> Information</h5>
+       </div>
+        <div class="card-body">
+ @if (stats.ActiveSemester != null)
+       {
+    <p class="mb-2">
+     <strong>Current Semester:</strong><br/>
+   @stats.ActiveSemester.SemesterName
+  </p>
+      }
+     else
+       {
+        <p class="text-muted">No active semester.</p>
+        }
+       </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Hidden token for AJAX -->
+    <form style="display: none;">
+        @Html.AntiForgeryToken()
+    </form>
+    <script>
+        $(document).ready(function() {
+            // Lấy anti-forgery token
+            function getToken() {
+                return $('input[name="__RequestVerificationToken"]').val();
+            }
+
+            $('#cleanupInvalidTeachersBtn').on('click', function() {
+                if (!confirm('Bạn có chắc chắn muốn xóa tất cả giáo viên không hợp lệ (không có User account)?\n\nHành động này sẽ:\n- Xóa các giáo viên không có UserId hoặc UserId null\n- Set TeacherId = NULL cho các lớp đang tham chiếu đến giáo viên này\n- Bao gồm cả teacher ID 1 và 2 nếu chúng không hợp lệ')) {
+                    return;
+                }
+
+                var btn = $(this);
+                var originalText = btn.html();
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Đang xóa...');
+
+                $.ajax({
+                    url: '@Url.Action("CleanupInvalidTeachers", "Admin")',
+                    type: 'POST',
+                    headers: {
+                        'RequestVerificationToken': getToken()
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Lỗi: ' + response.message);
+                            btn.prop('disabled', false).html(originalText);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        alert('Đã xảy ra lỗi: ' + error);
+                        btn.prop('disabled', false).html(originalText);
+                    }
+                });
+            });
+
+            $('#fixInvalidTeachersBtn').on('click', function() {
+                if (!confirm('Bạn có chắc chắn muốn sửa dữ liệu TeacherId = 1 hoặc 2 trong database?\n\nHành động này sẽ:\n- Set TeacherId = NULL cho các lớp có TeacherId = 1 hoặc 2\n- Vô hiệu hóa (IsActive = false) các lớp môn học có TeacherId = 1 hoặc 2\n- Xóa các giáo viên có ID = 1 hoặc 2 nếu chúng không hợp lệ (không có UserId)')) {
+                    return;
+                }
+
+                var btn = $(this);
+                var originalText = btn.html();
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Đang sửa...');
+
+                $.ajax({
+                    url: '@Url.Action("FixInvalidTeachers", "AdminFix")',
+                    type: 'POST',
+                    headers: {
+                        'RequestVerificationToken': getToken(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    data: {
+                        __RequestVerificationToken: getToken()
+                    },
+                    success: function(response) {
+                        if (response && response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Đã xảy ra lỗi khi sửa dữ liệu');
+                            btn.prop('disabled', false).html(originalText);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        var errorMessage = 'Đã xảy ra lỗi khi sửa dữ liệu';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMessage = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            try {
+                                var response = JSON.parse(xhr.responseText);
+                                if (response.message) {
+                                    errorMessage = response.message;
+                                }
+                            } catch (e) {
+                                errorMessage = xhr.responseText.substring(0, 200);
+                            }
+                        } else {
+                            errorMessage += ': ' + error + ' (Status: ' + xhr.status + ')';
+                        }
+                        alert(errorMessage);
+                        console.error('Error details:', xhr);
+                        btn.prop('disabled', false).html(originalText);
+                    }
+                });
+            });
+        });
+    </script>
+}

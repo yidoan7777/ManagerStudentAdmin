@@ -1,0 +1,208 @@
+﻿@model ManagerStudentAdmin.Models.OnlineTest
+
+@{
+    ViewData["Title"] = "Quản lý câu hỏi";
+}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="fas fa-question-circle"></i> Quản lý câu hỏi</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+ <li class="breadcrumb-item"><a asp-action="MyCourses">Môn học của tôi</a></li>
+     <li class="breadcrumb-item"><a asp-action="OnlineTests" asp-route-id="@Model.CourseClassId">Bài kiểm tra</a></li>
+       <li class="breadcrumb-item active">@Model.Title</li>
+       </ol>
+   </nav>
+  </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+    <!-- Danh sách câu hỏi -->
+ <div class="card shadow mb-3">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+     <h5 class="mb-0"><i class="fas fa-list"></i> Danh sách câu hỏi</h5>
+    <span class="badge bg-light text-dark">@Model.Questions.Count câu</span>
+</div>
+     <div class="card-body">
+      @if (Model.Questions.Any())
+{
+           <div id="questionsList">
+ @foreach (var question in Model.Questions.OrderBy(q => q.QuestionId))
+  {
+        <div class="card mb-3 border-secondary" id="question-@question.QuestionId">
+       <div class="card-header bg-light d-flex justify-content-between align-items-center">
+             <strong>Câu @(Model.Questions.OrderBy(q => q.QuestionId).ToList().IndexOf(question) + 1)</strong>
+<button class="btn btn-sm btn-danger" onclick="deleteQuestion(@question.QuestionId)">
+      <i class="fas fa-trash"></i>
+</button>
+          </div>
+        <div class="card-body">
+  <p class="mb-2"><strong>@question.QuestionText</strong></p>
+        <div class="row">
+<div class="col-md-6">
+     <div class="form-check @(question.CorrectAnswer == "A" ? "text-success fw-bold" : "")">
+     <input class="form-check-input" type="radio" disabled @(question.CorrectAnswer == "A" ? "checked" : "")>
+<label class="form-check-label">A. @question.OptionA</label>
+             </div>
+    <div class="form-check @(question.CorrectAnswer == "B" ? "text-success fw-bold" : "")">
+           <input class="form-check-input" type="radio" disabled @(question.CorrectAnswer == "B" ? "checked" : "")>
+              <label class="form-check-label">B. @question.OptionB</label>
+               </div>
+       </div>
+      <div class="col-md-6">
+<div class="form-check @(question.CorrectAnswer == "C" ? "text-success fw-bold" : "")">
+      <input class="form-check-input" type="radio" disabled @(question.CorrectAnswer == "C" ? "checked" : "")>
+           <label class="form-check-label">C. @question.OptionC</label>
+  </div>
+         <div class="form-check @(question.CorrectAnswer == "D" ? "text-success fw-bold" : "")">
+        <input class="form-check-input" type="radio" disabled @(question.CorrectAnswer == "D" ? "checked" : "")>
+      <label class="form-check-label">D. @question.OptionD</label>
+       </div>
+     </div>
+</div>
+  <div class="mt-2">
+ <span class="badge bg-info">@question.Points điểm</span>
+     </div>
+           </div>
+  </div>
+  }
+      </div>
+ }
+             else
+          {
+           <div class="alert alert-info text-center">
+   <i class="fas fa-info-circle"></i> Chưa có câu hỏi nào. Hãy thêm câu hỏi ở bên phải.
+   </div>
+      }
+     </div>
+     <div class="card-footer">
+      <a asp-action="OnlineTests" asp-route-id="@Model.CourseClassId" class="btn btn-secondary">
+       <i class="fas fa-arrow-left"></i> Hoàn tất
+   </a>
+     </div>
+     </div>
+    </div>
+
+    <!-- Form thêm câu hỏi -->
+    <div class="col-md-4">
+   <div class="card shadow sticky-top" style="top: 20px;">
+   <div class="card-header bg-success text-white">
+    <h5 class="mb-0"><i class="fas fa-plus"></i> Thêm câu hỏi mới</h5>
+  </div>
+      <div class="card-body">
+   <form id="addQuestionForm">
+  @Html.AntiForgeryToken()
+            <input type="hidden" id="testId" value="@Model.TestId" />
+
+<div class="mb-3">
+<label class="form-label">Câu hỏi <span class="text-danger">*</span></label>
+<textarea id="questionText" class="form-control" rows="3" required placeholder="Nhập nội dung câu hỏi..."></textarea>
+        </div>
+
+       <div class="mb-2">
+         <label class="form-label">Đáp án A <span class="text-danger">*</span></label>
+          <input type="text" id="optionA" class="form-control" required placeholder="Nhập đáp án A" />
+    </div>
+
+    <div class="mb-2">
+     <label class="form-label">Đáp án B <span class="text-danger">*</span></label>
+         <input type="text" id="optionB" class="form-control" required placeholder="Nhập đáp án B" />
+         </div>
+
+              <div class="mb-2">
+            <label class="form-label">Đáp án C <span class="text-danger">*</span></label>
+               <input type="text" id="optionC" class="form-control" required placeholder="Nhập đáp án C" />
+       </div>
+
+  <div class="mb-3">
+           <label class="form-label">Đáp án D <span class="text-danger">*</span></label>
+        <input type="text" id="optionD" class="form-control" required placeholder="Nhập đáp án D" />
+     </div>
+
+            <div class="mb-3">
+            <label class="form-label">Đáp án đúng <span class="text-danger">*</span></label>
+          <select id="correctAnswer" class="form-select" required>
+             <option value="">-- Chọn đáp án đúng --</option>
+   <option value="A">A</option>
+   <option value="B">B</option>
+           <option value="C">C</option>
+     <option value="D">D</option>
+   </select>
+     </div>
+
+  <div class="mb-3">
+      <label class="form-label">Điểm</label>
+  <input type="number" id="points" class="form-control" value="1" min="1" required />
+           </div>
+
+                <button type="submit" class="btn btn-success w-100">
+      <i class="fas fa-plus-circle"></i> Thêm câu hỏi
+       </button>
+        </form>
+ </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $('#addQuestionForm').on('submit', function(e) {
+            e.preventDefault();
+
+   $.ajax({
+         url: '@Url.Action("AddQuestion", "Teacher")',
+                type: 'POST',
+       data: {
+     testId: $('#testId').val(),
+         questionText: $('#questionText').val(),
+   optionA: $('#optionA').val(),
+ optionB: $('#optionB').val(),
+     optionC: $('#optionC').val(),
+             optionD: $('#optionD').val(),
+       correctAnswer: $('#correctAnswer').val(),
+     points: $('#points').val(),
+          __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+      },
+        success: function(result) {
+        if (result.success) {
+             alert(result.message);
+          location.reload();
+   } else {
+              alert(result.message);
+     }
+      },
+  error: function() {
+            alert('Có lỗi xảy ra!');
+        }
+ });
+      });
+
+        function deleteQuestion(id) {
+if (confirm('Bạn có chắc muốn xóa câu hỏi này?')) {
+           $.ajax({
+           url: '@Url.Action("DeleteQuestion", "Teacher")',
+                type: 'POST',
+    data: {
+         id: id,
+      __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+ },
+        success: function(result) {
+               if (result.success) {
+  alert(result.message);
+      $('#question-' + id).fadeOut(300, function() {
+          $(this).remove();
+        });
+       } else {
+             alert(result.message);
+    }
+        },
+            error: function() {
+ alert('Có lỗi xảy ra!');
+      }
+      });
+     }
+        }
+    </script>
+}

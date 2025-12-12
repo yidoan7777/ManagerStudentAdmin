@@ -1,0 +1,117 @@
+﻿@model IEnumerable<ManagerStudentAdmin.Models.CourseMaterial>
+
+@{
+  ViewData["Title"] = "Course Materials";
+}
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card shadow-sm">
+          <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+    <h4 class="mb-0">
+  <i class="fas fa-file-alt"></i> Course Materials
+        </h4>
+     <a asp-controller="Teacher" asp-action="SelectClassForMaterial" class="btn btn-light btn-sm">
+          <i class="fas fa-plus"></i> Upload New Material
+        </a>
+       </div>
+ <div class="card-body">
+        @if (Model.Any())
+         {
+             <div class="table-responsive">
+ <table class="table table-hover">
+       <thead class="table-light">
+            <tr>
+     <th>Material Name</th>
+<th>Course</th>
+ <th>Class</th>
+           <th>File Type</th>
+ <th>Size</th>
+  <th>Upload Date</th>
+     <th>Downloads</th>
+  <th>Actions</th>
+      </tr>
+        </thead>
+<tbody>
+@foreach (var material in Model)
+   {
+         <tr>
+           <td>
+  <i class="fas fa-file-pdf text-danger"></i>
+   <strong>@material.MaterialName</strong>
+      @if (!string.IsNullOrEmpty(material.Description))
+      {
+       <br />
+  <small class="text-muted">@material.Description</small>
+       }
+   </td>
+           <td>@material.CourseClass?.Course?.CourseName</td>
+     <td>@material.CourseClass?.Class?.ClassName</td>
+            <td><span class="badge bg-secondary">@material.FileType</span></td>
+       <td>@((material.FileSize / 1024.0 / 1024.0).ToString("F2")) MB</td>
+         <td>@material.UploadDate.ToString("MM/dd/yyyy HH:mm")</td>
+       <td><span class="badge bg-info">@material.DownloadCount</span></td>
+   <td>
+       <a href="@material.FilePath" class="btn btn-sm btn-primary" download>
+    <i class="fas fa-download"></i>
+         </a>
+   <a asp-action="CourseMaterials" asp-route-id="@material.CourseClassId" class="btn btn-sm btn-info">
+           <i class="fas fa-eye"></i>
+      </a>
+ <button class="btn btn-sm btn-danger" onclick="deleteMaterial(@material.MaterialId)">
+      <i class="fas fa-trash"></i>
+        </button>
+        </td>
+     </tr>
+ }
+            </tbody>
+           </table>
+   </div>
+     }
+     else
+  {
+<div class="alert alert-info text-center">
+  <i class="fas fa-info-circle"></i> No materials have been uploaded yet.
+        <br /><br />
+        <a asp-controller="Teacher" asp-action="SelectClassForMaterial" class="btn btn-primary">
+        <i class="fas fa-upload"></i> Select Class to Upload Material
+        </a>
+   </div>
+      }
+      </div>
+      </div>
+    </div>
+</div>
+
+<!-- Anti-forgery token for AJAX -->
+<form id="antiforgeryForm">
+    @Html.AntiForgeryToken()
+</form>
+
+@section Scripts {
+    <script>
+     function deleteMaterial(id) {
+          if (confirm('Are you sure you want to delete this material?')) {
+$.ajax({
+      url: '@Url.Action("DeleteMaterial", "Teacher")',
+         type: 'POST',
+         data: {
+    id: id,
+      __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+             },
+  success: function(result) {
+             if (result.success) {
+   alert(result.message);
+        location.reload();
+      } else {
+    alert(result.message);
+      }
+     },
+   error: function() {
+    alert('An error occurred!');
+     }
+  });
+  }
+    }
+    </script>
+}
